@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sql_expr_list>
+    <expression name="manage_i2i" lang = "SQL">
+        <script><![CDATA[
+                MERGE INTO ECD_I2I
+                USING
+                    (SELECT :entID ENT_ID, 'CDA' CPROV_ID, :ceID CE_ID, :ciID CI_ID FROM DUAL WHERE ROWNUM = 1 ) N
+                ON
+                    ( ECD_I2I.ENT_ID = N.ENT_ID AND ECD_I2I.CPROV_ID = N.CPROV_ID AND ECD_I2I.CE_ID = N.CE_ID )
+                WHEN MATCHED THEN
+                    UPDATE SET ECD_I2I.CI_ID = N.CI_ID
+                WHEN NOT MATCHED THEN
+                    INSERT (ENT_ID, CPROV_ID, CE_ID, CI_ID)
+                VALUES
+                    ( N.ENT_ID, N.CPROV_ID, N.CE_ID, N.CI_ID )
+            ]]>
+        </script>
+    </expression>
+
+    <expression name="PI2I.insert" lang = "PL/SQL">
+        <script><![CDATA[
+                begin
+                insert into ECD_i2i( cI_ID, cE_ID, ent_ID, cProv_ID ) values( :CI_ID, :CE_ID, :ENT_ID, 'CDA' ) returning RowIdToChar(rowid) into :ROWID;
+                end;]]>
+        </script>
+        <parameters>
+            <parameter name="ROWID" mode="OUT" sqlType="VARCHAR"/>
+        </parameters>
+    </expression>
+
+    <expression name="PI2I.insert" lang = "PL/pgSQL">
+        <script><![CDATA[
+                begin
+                insert into ECD_i2i( cI_ID, cE_ID, ent_ID, cProv_ID ) values( :CI_ID, :CE_ID, :ENT_ID, 'CDA' ) returning null::varchar into :ROWID;
+                end;]]>
+        </script>
+        <parameters>
+            <parameter name="ROWID" mode="OUT" sqlType="VARCHAR"/>
+        </parameters>
+    </expression>
+
+
+<!-- IN p_cdata_xml text, IN p_prvid character varying, IN p_cparameters_xml character varying, OUT p_result integer, OUT p_result_info character varying -->
+    <expression name="load" lang = "JDBC">
+        <script><![CDATA[{call ECD_pkgLoader.load( :CDATA_XML, :PRVD_ID, :PARAMETERS_XML, :_return, :RESULT_INFO)}]]></script>
+        <parameters>
+            <parameter name="_return" mode="OUT" sqlType="INTEGER"/>
+            <parameter name="RESULT_INFO" mode="OUT" sqlType="VARCHAR"/>
+        </parameters>
+    </expression>
+
+</sql_expr_list>

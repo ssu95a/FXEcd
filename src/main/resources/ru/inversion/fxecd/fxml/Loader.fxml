@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import ru.inversion.fx.form.controls.JInvButton?>
+<?import ru.inversion.fx.form.controls.JInvCalendar?>
+<?import ru.inversion.fx.form.controls.JInvCheckBox?>
+<?import ru.inversion.fx.form.controls.JInvComboBox?>
+<?import ru.inversion.fx.form.controls.JInvLabel?>
+<?import ru.inversion.fx.form.controls.JInvTextField?>
+
+<?import org.controlsfx.control.CheckListView?>
+
+<GridPane hgap="5.0" prefWidth="1200.0" vgap="5.0" xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.LoaderController">
+   <columnConstraints>
+      <ColumnConstraints prefWidth="700.0" />
+      <ColumnConstraints hgrow="ALWAYS" />
+   </columnConstraints>
+   <rowConstraints>
+      <RowConstraints />
+      <RowConstraints />
+      <RowConstraints />
+      <RowConstraints />
+      <RowConstraints />
+      <RowConstraints />
+   </rowConstraints>
+   <children>
+      <TitledPane animated="false" collapsible="false" text="%LOAD_DATA" GridPane.hgrow="ALWAYS" GridPane.rowSpan="2" GridPane.valignment="TOP">
+        <content>
+            <GridPane hgap="5.0" vgap="13.0">
+            <children>
+                <JInvLabel text="%LABEL_IMPORT_FILE" />
+                <JInvTextField fx:id="edAgrFile" requiredState="REQUIRED" GridPane.columnIndex="1" />
+                <JInvLabel text="%LABEL_REPORT" GridPane.rowIndex="1" />
+                <JInvTextField fx:id="edLogFile" requiredState="REQUIRED" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                <JInvLabel text="%LABEL_ERROR_FILE_REPORT" GridPane.rowIndex="2" />
+                <!--                               toolTipText="%LABEL_ERROR_FILE_REPORT_TOOLTIP" -->
+                <JInvTextField fx:id="edErrDir" requiredState="REQUIRED" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            </children>
+              <columnConstraints>
+                <ColumnConstraints />
+                <ColumnConstraints hgrow="ALWAYS" />
+              </columnConstraints>
+              <rowConstraints>
+                <RowConstraints />
+                <RowConstraints />
+                <RowConstraints />
+              </rowConstraints>
+            </GridPane>
+        </content>
+      </TitledPane>
+       <TitledPane animated="false" collapsible="false" text="%LOAD_FORMAT" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.valignment="TOP">
+       <content>
+           <GridPane hgap="5.0" vgap="5.0">
+               <children>
+                   <JInvLabel text="%LABEL_FORMAT" />
+                   <JInvComboBox fx:id="cbFormat" requiredState="REQUIRED" GridPane.columnIndex="1" />
+                   <Pane fx:id="prvdSettingsPane" GridPane.columnSpan="2" GridPane.rowIndex="2" />
+               </children>
+               <columnConstraints>
+                   <ColumnConstraints />
+                   <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+               <rowConstraints>
+                   <RowConstraints />
+                   <RowConstraints />
+                   <RowConstraints />
+               </rowConstraints>
+           </GridPane>
+       </content>
+       </TitledPane>
+      <TitledPane animated="false" collapsible="false" text="%LABEL_CASE" GridPane.columnIndex="1">
+        <content>
+          <HBox alignment="CENTER_LEFT" spacing="5">
+            <JInvLabel fx:id="lbNumPfl" text="%PFL_NUM" />
+            <JInvTextField fx:id="edNumPfl" prefColumnCount="10" HBox.hgrow="ALWAYS" />
+              <!--                        toolTipText="%PFL_CREATE_TOOLTIP" -->
+            <JInvButton fx:id="btCreatePfl" type="CREATE" />
+              <!--                        toolTipText="%PFL_CREATE_BY_TOOLTIP" -->
+            <JInvButton fx:id="btChoosePfl" type="BOOK_PEN" />
+              <!--                        toolTipText="%PFL_CLEAR_TOOLTIP" -->
+            <JInvButton fx:id="btClearPfl" type="CLEAR" />
+          </HBox>
+        </content>
+      </TitledPane>
+      <TitledPane animated="false" collapsible="false" text="%DATE_BUY_TITLE" GridPane.columnIndex="1" GridPane.rowIndex="1">
+          <content>
+          <HBox alignment="CENTER" spacing="5">
+         <children>
+            <JInvLabel text="%DATE_BUY">
+                     <padding>
+                        <Insets top="2.0" />
+                     </padding>
+            </JInvLabel>
+            <JInvCalendar fx:id="dateBuy" fieldName="" requiredState="REQUIRED" />
+         </children>
+          </HBox>
+          </content>
+      </TitledPane>
+      <TitledPane animated="false" collapsible="false" text="%FINRES" GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.rowSpan="2">
+         <content>
+            <CheckListView fx:id="lcFinRes" prefHeight="220.0" />
+<!--             <ListView prefHeight="220.0" />-->
+         </content>
+      </TitledPane>
+       <JInvCheckBox fx:id="chMakeWork" text="%MAKE_WORK" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+       <JInvCheckBox fx:id="chIgnoreCheckJur" text="%IGNORE_JUR_DUBL" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+      <TitledPane animated="false" collapsible="false" text="%LOAD_TITLE" GridPane.rowIndex="3" GridPane.rowSpan="3" GridPane.valignment="BOTTOM">
+        <content>
+            <GridPane hgap="5.0" vgap="5.0">
+                <columnConstraints>
+                    <ColumnConstraints />
+                    <ColumnConstraints />
+                </columnConstraints>
+                <rowConstraints>
+                    <RowConstraints />
+                    <RowConstraints />
+                </rowConstraints>
+                <children>
+                    <JInvLabel text="%LABEL_CURRENT_AGR" />
+                    <JInvTextField fx:id="edCurrentAgrNum" GridPane.columnIndex="1" />
+                    <JInvButton fx:id="btOK" minWidth="130.0" text="%BUTTON_START" GridPane.rowIndex="1" />
+                    <ProgressBar fx:id="progressBar" prefWidth="650.0" progress="0.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                </children>
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
+            </GridPane>
+        </content>
+      </TitledPane>
+   </children>
+   <padding>
+      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+   </padding>
+</GridPane>

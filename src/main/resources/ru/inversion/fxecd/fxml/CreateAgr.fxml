@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+<?import org.controlsfx.control.CheckListView?>
+<?import ru.inversion.fx.form.controls.JInvBigDecimalField?>
+<?import ru.inversion.fx.form.controls.JInvButton?>
+<?import ru.inversion.fx.form.controls.JInvCURTextField?>
+<?import ru.inversion.fx.form.controls.JInvCalendar?>
+<?import ru.inversion.fx.form.controls.JInvCheckBox?>
+<?import ru.inversion.fx.form.controls.JInvChoiceBox?>
+<?import ru.inversion.fx.form.controls.JInvLabel?>
+<?import ru.inversion.fx.form.controls.JInvLongField?>
+<?import ru.inversion.fx.form.controls.JInvMoneyField?>
+<?import ru.inversion.fx.form.controls.JInvRadioButton?>
+<?import ru.inversion.fx.form.controls.JInvTabPane?>
+<?import ru.inversion.fx.form.controls.JInvTextArea?>
+<?import ru.inversion.fx.form.controls.JInvTextField?>
+<?import ru.inversion.fx.form.controls.JInvToolBar?>
+<?import ru.inversion.fx.form.controls.sheet.JInvPropertySheet?>
+
+<?import javafx.scene.control.Separator?>
+<JInvTabPane xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.CreateAgrController">
+   <tabs>
+      <Tab closable="false" text="%AGR_DATA">
+         <content>
+            <GridPane hgap="5.0" vgap="5.0">
+               <columnConstraints>
+                  <ColumnConstraints prefWidth="600.0" />
+                  <ColumnConstraints />
+               </columnConstraints>
+               <rowConstraints>
+                  <RowConstraints />
+                  <RowConstraints />
+                  <RowConstraints />
+                  <RowConstraints />
+                  <RowConstraints vgrow="ALWAYS" />
+                  <RowConstraints />
+               </rowConstraints>
+               <children>
+                  <TitledPane animated="false" collapsible="false" text="%AGR" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                     <content>
+                        <GridPane hgap="5.0" vgap="5.0">
+                          <columnConstraints>
+                            <ColumnConstraints />
+                            <ColumnConstraints prefWidth="100.0" />
+                            <ColumnConstraints />
+                              <ColumnConstraints />
+                            <ColumnConstraints hgrow="ALWAYS" />
+                          </columnConstraints>
+                          <rowConstraints>
+                            <RowConstraints />
+                            <RowConstraints />
+                            <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                          </rowConstraints>
+                           <children>
+
+                              <HBox spacing="5.0" GridPane.columnSpan="5">
+                                 <JInvRadioButton fx:id="rbNew" selected="true" text="%LABEL_BUY">
+                                    <toggleGroup>
+                                       <ToggleGroup fx:id="createMode" />
+                                    </toggleGroup></JInvRadioButton>
+                                 <JInvRadioButton fx:id="obrRadio" text="%LABEL_REPURCHASE" toggleGroup="$createMode" />
+                                 <JInvLabel fx:id="lbInitNum" text="%LABEL_INITIALID">
+                                    <padding>
+                                       <Insets left="10.0" />
+                                    </padding></JInvLabel>
+                                 <JInvTextField fx:id="initNumField" />
+                              </HBox>
+
+                              <JInvLabel fx:id="lbCus" text="%LABEL_CLIENT" GridPane.rowIndex="1" />
+                              <JInvLongField fx:id="cusIdField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                              <JInvTextField fx:id="cusNameField" editable="false" focusTraversable="false" GridPane.columnIndex="2" GridPane.columnSpan="3" GridPane.rowIndex="1" />
+
+                              <JInvLabel fx:id="lbAgrNum" text="%LABEL_NUM" GridPane.rowIndex="2" />
+                              <JInvBigDecimalField fx:id="agrNumField" fractionDigits="2" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                              <JInvLabel fx:id="lbAgrJur" text="%AGR_JUR" GridPane.columnIndex="2" GridPane.columnSpan="2" GridPane.rowIndex="2" />
+                              <JInvTextField fx:id="agrJurField" GridPane.columnIndex="4" GridPane.rowIndex="2" />
+
+                               <JInvLabel fx:id="lbSys" text="%LABEL_SYSTEM" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+                               <JInvLongField fx:id="md1IdField" lovClassName="ru.inversion.fxecd.PMd1" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                               <JInvTextField fx:id="md1NameField" editable="false" focusTraversable="false" GridPane.columnIndex="2" GridPane.columnSpan="3" GridPane.rowIndex="3" />
+
+                               <JInvLabel fx:id="lbMak" text="%LABEL_MAK" GridPane.columnIndex="0" GridPane.rowIndex="4" />
+                               <JInvLongField fx:id="md2IdField" lovClassName="ru.inversion.fxecd.PMd2" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                               <JInvTextField fx:id="md2NameField" editable="false" focusTraversable="false" GridPane.columnIndex="2" GridPane.columnSpan="3" GridPane.rowIndex="4" />
+
+                               <JInvLabel text="%LABEL_CURRENCY" GridPane.rowIndex="5" />
+                               <JInvCURTextField fx:id="curField" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+
+                               <JInvLabel text="%LABEL_UUID" GridPane.columnIndex="2" GridPane.rowIndex="5" />
+                               <JInvTextField fx:id="uuidField" GridPane.columnIndex="3" GridPane.columnSpan="2" GridPane.rowIndex="5" />
+
+                               <JInvLabel fx:id="lbGoal" text="%LABEL_GOAL_CREDITING" GridPane.rowIndex="6" />
+                               <JInvLongField fx:id="goalIdField" lovClassName="ru.inversion.fxecd.PCau" GridPane.columnIndex="1" GridPane.rowIndex="6" />
+                               <JInvTextField fx:id="goalNameField" editable="false" focusTraversable="false" GridPane.columnIndex="2" GridPane.columnSpan="3" GridPane.rowIndex="6" />
+
+                               <HBox fx:id="pflHBox" alignment="CENTER_LEFT" spacing="5" GridPane.columnSpan="5" GridPane.rowIndex="7">
+                                   <JInvLabel fx:id="lbNumPfl" text="%LABEL_SALE" />
+                                   <JInvTextField fx:id="edNumPfl" prefColumnCount="10" HBox.hgrow="ALWAYS" />
+                                   <!--                        toolTipText="%PFL_CREATE_TOOLTIP" -->
+                                   <JInvButton fx:id="btCreatePfl" type="CREATE" />
+                                   <!--                        toolTipText="%PFL_CREATE_BY_TOOLTIP" -->
+                                   <JInvButton fx:id="btChoosePfl" type="BOOK_PEN" />
+                                   <!--                        toolTipText="%PFL_CLEAR_TOOLTIP" -->
+                                   <JInvButton fx:id="btClearPfl" type="CLEAR" />
+                               </HBox>
+
+                           </children>
+                        </GridPane>
+                     </content>
+                  </TitledPane>
+                   <TitledPane alignment="TOP_LEFT" animated="false" collapsible="false" prefHeight="200.0" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowSpan="2" GridPane.valignment="TOP" GridPane.vgrow="ALWAYS">
+                     <content>
+                        <GridPane hgap="5.0" vgap="5.0">
+                          <columnConstraints>
+                            <ColumnConstraints />
+                            <ColumnConstraints />
+                          </columnConstraints>
+                          <rowConstraints>
+                            <RowConstraints />
+                            <RowConstraints />
+                            <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                              <RowConstraints />
+                          </rowConstraints>
+                           <children>
+
+                              <JInvLabel text="%LABEL_DATA_DELIVERY" />
+                              <JInvCalendar fx:id="acceptDateCalendar" GridPane.columnIndex="1" />
+
+                              <TitledPane animated="false" collapsible="false" text="%LABEL_PERIOD" GridPane.columnSpan="2" GridPane.rowIndex="1">
+                                 <content>
+                                    <GridPane hgap="5.0" vgap="5.0">
+                                      <columnConstraints>
+                                        <ColumnConstraints />
+                                        <ColumnConstraints />
+                                      </columnConstraints>
+                                      <rowConstraints>
+                                        <RowConstraints />
+                                        <RowConstraints />
+                                        <RowConstraints />
+                                      </rowConstraints>
+                                       <children>
+                                           <JInvLabel text="%LABEL_PERIOD_YEAR" />
+                                           <JInvLongField prefColumnCount="3" GridPane.columnIndex="1" />
+                                           <JInvLabel text="%LABEL_PERIOD_MONTH" GridPane.rowIndex="1" />
+                                           <JInvLongField prefColumnCount="3" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                           <JInvLabel text="%LABEL_PERIOD_DAY" GridPane.rowIndex="2" />
+                                           <JInvLongField prefColumnCount="3" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                       </children>
+                                       <padding>
+                                          <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                                       </padding>
+                                    </GridPane>
+                                 </content>
+                              </TitledPane>
+
+                              <JInvLabel text="%LABEL_MONTHLY_PAYMENT_SHORT" GridPane.rowIndex="2" />
+                              <JInvMoneyField fx:id="monthlySumField" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                               <JInvLabel text="%LABEL_SUM_AGR" GridPane.rowIndex="3" />
+                               <JInvMoneyField fx:id="agrSumField" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+
+                               <JInvLabel text="%LABEL_DATE_SIGN" GridPane.rowIndex="4" />
+                               <JInvCalendar fx:id="dateSignCalendar" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+
+                               <JInvLabel text="%LABEL_FIRST_BGN" GridPane.rowIndex="5" />
+                               <JInvCalendar fx:id="firstBgnCalendar" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+
+                               <JInvLabel text="%LABEL_FIRST_END" GridPane.rowIndex="6" />
+                               <JInvCalendar fx:id="firstEndCalendar" GridPane.columnIndex="1" GridPane.rowIndex="6" />
+
+                               <JInvCheckBox text="%LABEL_OWD" GridPane.columnSpan="2" GridPane.rowIndex="7" />
+
+                           </children>
+                        </GridPane>
+                     </content></TitledPane>
+                  <AnchorPane GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" GridPane.rowSpan="4" GridPane.valignment="TOP" GridPane.vgrow="ALWAYS">
+                     <GridPane.margin>
+                        <Insets />
+                     </GridPane.margin>
+                     <children>
+      
+                        <TitledPane animated="false" collapsible="false" text="%PART" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                           <content>
+                              <VBox prefWidth="598.0">
+                                 <children>
+                                      <JInvToolBar fx:id="partsToolbar" orientation="VERTICAL" />
+                                      <JInvTabPane VBox.vgrow="ALWAYS">
+                                         <tabs>
+                                            <Tab fx:id="tab1" closable="false" text="1">
+                                              <content>
+                                                  <JInvPropertySheet fx:id="sheet1" mode="CATEGORY" modeSwitcherVisible="false" searchBoxVisible="false" />
+                                              </content>
+                                            </Tab>
+                                         </tabs>
+                                      </JInvTabPane>
+                                 </children>
+                              </VBox>
+                           </content>
+                        </TitledPane>
+                     </children>
+                  </AnchorPane>
+
+                  <TitledPane animated="false" collapsible="false" text="%LABEL_OBTAIN" GridPane.columnIndex="1" GridPane.rowIndex="2">
+
+                      <content>
+                        <GridPane hgap="5.0" vgap="5.0">
+                          <columnConstraints>
+                            <ColumnConstraints />
+                            <ColumnConstraints />
+                          </columnConstraints>
+                          <rowConstraints>
+                            <RowConstraints />
+                            <RowConstraints />
+                            <RowConstraints />
+                          </rowConstraints>
+                           <children>
+                               <JInvLabel fx:id="lbObtaib" text="%LABEL_OBTAIN_TYPE_EX" />
+                               <JInvChoiceBox fx:id="purchaseChoiceBox" GridPane.columnIndex="1" />
+
+                               <JInvLabel fx:id="lbPremium" text="%LABEL_SUM_PREMIUM" GridPane.rowIndex="1" />
+                               <JInvMoneyField fx:id="premiumField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                               <JInvLabel fx:id="lbDiscount" text="%LABEL_OBTAIN_DISCOUNT" GridPane.rowIndex="2" />
+                               <JInvBigDecimalField fx:id="discountField" fractionDigits="6" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                           </children>
+                        </GridPane>
+                     </content>
+                  </TitledPane>
+
+                  <TitledPane animated="false" collapsible="false" prefHeight="200.0" prefWidth="220.0" text="%FINRES" GridPane.columnIndex="1" GridPane.rowIndex="3">
+                     <content>
+                        <CheckListView fx:id="finResultCheckList" />
+                     </content>
+                  </TitledPane>
+                  <AnchorPane GridPane.columnIndex="1" GridPane.rowIndex="4" GridPane.valignment="TOP" GridPane.vgrow="ALWAYS">
+                     <children>
+      
+                        <TitledPane animated="false" collapsible="false" text="%LABEL_NOTE" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                           <content>
+                              <JInvTextArea fx:id="noteArea" prefColumnCount="20" prefRowCount="4" />
+                           </content>
+                        </TitledPane>
+                     </children>
+                  </AnchorPane>
+
+                  <HBox spacing="5.0" GridPane.columnSpan="2" GridPane.hgrow="ALWAYS" GridPane.rowIndex="5">
+                    <children>
+                      <JInvButton fx:id="saveXmlButton" type="SAVE_FILE" />
+                      <JInvButton fx:id="loadXmlButton" type="OPEN_FILE" />
+                      <Separator orientation="VERTICAL"/>
+                      <JInvButton fx:id="addPartButton" type="ADD" />
+                      <JInvButton fx:id="delPartButton" type="DELETE" />
+                      <Region maxHeight="1" visible="false" HBox.hgrow="ALWAYS" />
+                      <JInvButton fx:id="okButton" />
+                      <JInvButton fx:id="cancelButton" cancelButton="true" />
+                    </children>
+                     <padding>
+                        <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                     </padding>
+                  </HBox>
+
+               </children>
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
+            </GridPane>
+         </content>
+      </Tab>
+   </tabs>
+</JInvTabPane>

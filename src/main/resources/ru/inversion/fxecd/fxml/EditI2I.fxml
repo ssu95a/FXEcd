@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+<?import ru.inversion.fx.form.controls.JInvButton?>
+<?import ru.inversion.fx.form.controls.JInvLabel?>
+<?import ru.inversion.fx.form.controls.JInvTextField?>
+
+<VBox prefWidth="400.0" spacing="5.0" xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.EditI2IController">
+<children>
+    <GridPane hgap="5.0" vgap="5.0" VBox.vgrow="ALWAYS">
+        <columnConstraints>
+            <ColumnConstraints />
+            <ColumnConstraints />
+            <ColumnConstraints />
+            <ColumnConstraints hgrow="ALWAYS" />
+        </columnConstraints>
+        <rowConstraints>
+            <RowConstraints />
+            <RowConstraints />
+        </rowConstraints>
+        <JInvLabel fx:id="lblCE_ID" text="%CE_ID" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+        <JInvTextField fx:id="CE_ID" fieldName="CE_ID" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="0" />
+        <JInvLabel fx:id="lblCI_ID" text="%CI_ID" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+        <JInvTextField fx:id="CI_ID" fieldName="CI_ID" prefColumnCount="3" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+        <JInvLabel fx:id="lblCNAME" text="%CNAME" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+        <JInvTextField fx:id="CNAME" fieldName="CNAME" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+    </GridPane>
+<ButtonBar buttonMinWidth="80.0">
+<buttons>
+<JInvButton fx:id="btOK" text="%EDIT.OK" />
+<JInvButton fx:id="btCancel" text="%EDIT.CANCEL" />
+</buttons>
+         <VBox.margin>
+            <Insets top="5.0" />
+         </VBox.margin>
+</ButtonBar>
+</children>
+<padding>
+<Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+</padding>
+</VBox>
