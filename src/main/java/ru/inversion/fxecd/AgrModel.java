@@ -573,6 +573,10 @@ public String toString() {
 
     private final List<AgrPart> parts = new ArrayList<>();
 
+    public AgrPart addPart() {
+        return part(parts.size() + 1);
+    }
+
     /** */
     public AgrPart part( int n )
     {

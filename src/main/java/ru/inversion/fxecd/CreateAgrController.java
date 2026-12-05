@@ -6,9 +6,11 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Tab;
 import javafx.scene.layout.HBox;
 import org.controlsfx.control.CheckListView;
 import org.controlsfx.control.IndexedCheckModel;
+import org.controlsfx.control.PropertySheet;
 import ru.inversion.bicomp.util.RootWindowUtil;
 import ru.inversion.dataset.ParametersByName;
 import ru.inversion.fx.form.ActionFactory;
@@ -157,6 +159,26 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     /** */
     private void initPartsPane()
     {
+        sheet1.getItems().setAll( AgrPartSheetItem.makeList( getDataObject(), 1 ) );
+        ActionFactory.initButton( addPartButton, addPartButton.getType(), this::onAddPart );
+    }
+
+    private void onAddPart( ActionEvent unused )
+    {
+        final AgrModel model = getDataObject();
+        final AgrPart part = model.addPart();
+
+        final JInvPropertySheet sheet = new JInvPropertySheet();
+        sheet.setMode( PropertySheet.Mode.CATEGORY );
+        sheet.setModeSwitcherVisible( false );
+        sheet.setSearchBoxVisible( false );
+        sheet.getItems().addAll( AgrPartSheetItem.makeList( model, part.partNum() ) );
+
+        final Tab tab = new Tab( Integer.toString( part.partNum() ), sheet );
+        tab.setClosable( false );
+
+        partsTabPane.getTabs().add( tab );
+        partsTabPane.getSelectionModel().select( tab );
     }
 
     @Override
@@ -368,7 +390,6 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         JInvEntityLov<PCau,Long> goalLov = (JInvEntityLov)goalIdField.getLOV();
         goalLov.bindControl( goalNameField, g ->g.getCCAUNAME()  );
 
-        sheet1.getItems().addAll( AgrPartSheetItem.makeList( getDataObject(), 1 ) );
     }
 
     /** */
