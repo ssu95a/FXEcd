@@ -159,24 +159,51 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     /** */
     private void initPartsPane()
     {
-        sheet1.getItems().setAll( AgrPartSheetItem.makeList( getDataObject(), 1 ) );
+        refreshPartsPane();
         ActionFactory.initButton( addPartButton, addPartButton.getType(), this::onAddPart );
     }
 
-    private void onAddPart( ActionEvent unused )
+    private void refreshPartsPane()
     {
         final AgrModel model = getDataObject();
-        final AgrPart part = model.addPart();
+        if( model.getParts().isEmpty() )
+            model.addPart();
 
+        final List<Tab> tabs = new ArrayList<>();
+        final Tab firstTab = partsTabPane.getTabs().get(0);
+
+        for( AgrPart part : model.getParts() )
+        {
+            if( tabs.isEmpty() )
+            {
+                sheet1.getItems().setAll( AgrPartSheetItem.makeList( part ) );
+                firstTab.setText( Integer.toString( part.partNum() ) );
+                tabs.add( firstTab );
+            }
+            else
+                tabs.add( createPartTab( part ) );
+        }
+
+        partsTabPane.getTabs().setAll( tabs );
+        partsTabPane.getSelectionModel().selectFirst();
+    }
+
+    private Tab createPartTab( AgrPart part )
+    {
         final JInvPropertySheet sheet = new JInvPropertySheet();
         sheet.setMode( PropertySheet.Mode.CATEGORY );
         sheet.setModeSwitcherVisible( false );
         sheet.setSearchBoxVisible( false );
-        sheet.getItems().addAll( AgrPartSheetItem.makeList( model, part.partNum() ) );
+        sheet.getItems().setAll( AgrPartSheetItem.makeList( part ) );
 
         final Tab tab = new Tab( Integer.toString( part.partNum() ), sheet );
         tab.setClosable( false );
+        return tab;
+    }
 
+    private void onAddPart( ActionEvent unused )
+    {
+        final Tab tab = createPartTab( getDataObject().addPart() );
         partsTabPane.getTabs().add( tab );
         partsTabPane.getSelectionModel().select( tab );
     }
@@ -276,6 +303,7 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
             if (f != null) {
                 final IDco dc = Dco.parseXml(f);
                 AgrModel.loadXml(dc, getDataObject() );
+                refreshPartsPane();
             }
         }
         catch ( Throwable th ) {

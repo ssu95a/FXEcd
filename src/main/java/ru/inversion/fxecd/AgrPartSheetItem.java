@@ -52,8 +52,12 @@ public abstract class AgrPartSheetItem<T> implements PropertySheet.Item{
     /** */
     static public List<AgrPartSheetItem<?>> makeList( AgrModel model, int n )
     {
+        return makeList( model.part(n) );
+    }
+
+    static public List<AgrPartSheetItem<?>> makeList( AgrPart part )
+    {
         final List<AgrPartSheetItem<?>> items = new ArrayList<>();
-        AgrPart part = model.part(n);
         //
         AgrModel.SumTypeEnum[] sums = AgrModel.SumTypeEnum.values();
         //

@@ -124,14 +124,16 @@ public class AgrPart {
     }
 
     /** */
-    static void loadXml( IDco dc, AgrModel agr ) {
+    static AgrPart loadXml( IDco dc ) {
 
-        int partNum = dc.a("part").getOrDefault(Integer.class, -1);
+        if( !dc.hasAttribute("part") )
+            throw new IllegalStateException("Отсутствует атрибут 'part' в элементе CDA_PART/item");
 
-        if( partNum == -1 )
-            throw new IllegalStateException("Во входящем XML не задана номер части");
+        final int partNum = dc.a("part").getOrDefault(Integer.class, -1);
+        if( partNum <= 0 )
+            throw new IllegalStateException("Некорректный номер части: " + partNum);
 
-        final AgrPart part = agr.part(partNum);
+        final AgrPart part = new AgrPart( partNum );
 
         dc.select("CDA_DATE/item").forEach( x ->
             {
@@ -188,5 +190,7 @@ public class AgrPart {
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_PENALTY/item");
             }
         );
+
+        return part;
     }
 }

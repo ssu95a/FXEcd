@@ -571,21 +571,23 @@ public String toString() {
         return getPeriodY() != 0 || getPeriodM() != 0 || getPeriodD() != 0;
     }
 
-    private final List<AgrPart> parts = new ArrayList<>();
+    private final NavigableMap<Integer, AgrPart> parts = new TreeMap<>();
+
+    public Collection<AgrPart> getParts() {
+        return Collections.unmodifiableCollection( parts.values() );
+    }
 
     public AgrPart addPart() {
-        return part(parts.size() + 1);
+        return part( parts.isEmpty() ? 1 : Math.incrementExact( parts.lastKey() ) );
     }
 
     /** */
     public AgrPart part( int n )
     {
-        int idx = n - 1;
+        if( n <= 0 )
+            throw new IllegalArgumentException( "Номер части должен быть положительным: " + n );
 
-        if( idx == parts.size() )
-            parts.add( new AgrPart(n) );
-
-        return parts.get(idx);
+        return parts.computeIfAbsent( n, AgrPart::new );
     }
 
     /** */
@@ -673,7 +675,7 @@ public String toString() {
         // многочастевая обработка //
         IDco partDco = dc.e("CDA_PART");
         //
-        for(AgrPart part : parts ) {
+        for(AgrPart part : parts.values() ) {
             part.saveXml( partDco );
         }
     }
@@ -683,6 +685,14 @@ public String toString() {
     {
         Objects.requireNonNull(dc, "dc" );
         dc = dc.single("//CDA").orElseThrow(()->new IllegalStateException("Отсутсвует узел 'CDA'"));
+
+        // Разбираем все части до изменения текущей модели.
+        final NavigableMap<Integer, AgrPart> loadedParts = new TreeMap<>();
+        dc.select("CDA_PART/item").forEach( x -> {
+            final AgrPart part = AgrPart.loadXml( x );
+            if( loadedParts.putIfAbsent( part.partNum(), part ) != null )
+                throw new IllegalStateException( "Повторный номер части: " + part.partNum() );
+        });
 
         if( dc.hasAttribute("NCDAAGRID") )
             agr.setAgrId( dc.a("NCDAAGRID").value(BigDecimal.class) );
@@ -774,17 +784,8 @@ public String toString() {
                 }
         );
 
-        dc.select("CDA_PART/item").forEach( x ->
-                {
-                    if( x.hasAttribute("part") )
-                    {
-                        Integer num = x.a("part").value(Integer.class);
-                        AgrPart.loadXml(x, agr );
-                    }
-                    else
-                        throw new IllegalStateException("Отсутствует атрибут 'part' в элементе CDA_PART/item");
-                }
-        );
+        agr.parts.clear();
+        agr.parts.putAll( loadedParts );
     }
 
 }
