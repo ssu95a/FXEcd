@@ -568,7 +568,7 @@ public String toString() {
 
     /** */
     public boolean isSetPeriod() {
-        return getPeriodD() != 0 || getPeriodM() != 0 || getPeriodD() != 0;
+        return getPeriodY() != 0 || getPeriodM() != 0 || getPeriodD() != 0;
     }
 
     private final List<AgrPart> parts = new ArrayList<>();
@@ -731,7 +731,7 @@ public String toString() {
                 return null;
             }
         });
-        agr.setNote( (String) dc.getIfPresent("currency" ) );
+        agr.setNote( (String) dc.getIfPresent("cdaNote" ) );
         agr.setOwd ( U.nvl( dc.getIfPresent( "owd", Boolean.class ), Boolean.FALSE ) );
 
         dc.select("CDA_DATE/item").forEach( x ->

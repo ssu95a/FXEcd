@@ -43,99 +43,93 @@ public class LoadHandler {
     /** */
     private void load( ) throws Exception
     {
-        try {
+        final Iterable<IDco> dataIter = loadContext.provider().getIterator( loadContext, parameters );
+        final PrintWriter logWriter   = loadContext.log( );
 
-            final Iterable<IDco> dataIter = loadContext.provider().getIterator( loadContext, parameters );
-            final PrintWriter logWriter   = loadContext.log( );
+        boolean isCreateEcdXml = parameters.e("create_ecd_xml").getOrDefault(0) == 1;
 
-            boolean isCreateEcdXml = parameters.e("create_ecd_xml").getOrDefault(0) == 1;
+        //ID Портфеля покупки, из выбранного на форме
+        final Optional<Long> op_saleId = parameters.single("sale_id").map( d->d.value(Long.class) );
 
-            //ID Портфеля покупки, из выбранного на форме
-            final Optional<Long> op_saleId = parameters.single("sale_id").map( d->d.value(Long.class) );
+        //Подставлять внешний ID как текущий
+        boolean isUsedExtId = parameters.e("use_ext_id").getOrDefault( Boolean.class, Boolean.FALSE );
 
-            //Подставлять внешний ID как текущий
-            boolean isUsedExtId = parameters.e("use_ext_id").getOrDefault( Boolean.class, Boolean.FALSE );
+        for( IDco x : dataIter )
+        {
+            final String s_num = x.single( "identifier", IDco::<String>value ).orElse(null);
 
-            for( IDco x : dataIter )
-            {
-                final String s_num = x.single( "identifier", IDco::<String>value ).orElse(null);
+            listener.accept( s_num );
 
-                listener.accept( s_num );
+            String xmlAgr = null;
 
-                String xmlAgr = null;
+            try {
 
-                try {
+                logWriter.println("Загрузка договора: " + s_num );
 
-                    logWriter.println("Загрузка договора: " + s_num );
+                op_saleId.ifPresent( id->x.setIfExists( "sale_id", id ) );
 
-                    op_saleId.ifPresent( id->x.setIfExists( "sale_id", id ) );
-
-                    if( isUsedExtId )
-                    {
-                        x.single("external_id").map( IDco::<String>value ).ifPresent(new Consumer< String >() {
-                            @Override
-                            public void accept( String s ) {
-                                try {
-                                    x.a("NCDAAGRID").set( Long.parseLong(s) );
-                                }
-                                catch( Exception ignored ) {
-                                }
+                if( isUsedExtId )
+                {
+                    x.single("external_id").map( IDco::<String>value ).ifPresent(new Consumer< String >() {
+                        @Override
+                        public void accept( String s ) {
+                            try {
+                                x.a("NCDAAGRID").set( Long.parseLong(s) );
                             }
-                        });
-                    }
-
-                    xmlAgr = x.asXml( );
-
-                    // Сохраняем файл с XML-договором
-                    if( isCreateEcdXml )
-                        loadContext.saveXml( s_num, xmlAgr );
-
-                    logWriter.println( "send CDA to DB: identifier = {" + s_num + "} ..." );
-
-                    Integer
-                         ret =
-                            callLoader
-                                //.set( "CDATA_XML",      new ByteArrayInputStream( x.asBytes(StandardCharsets.UTF_8) )  )
-                                .set("CDATA_XML", xmlAgr)
-                                .set("PRVD_ID", loadContext.provider().getIdentifier())
-                                .set("PARAMETERS_XML", xmlParameters)
-                            .execute()
-                                .getReturnValue();
-
-                         new SQLDataSet<>( tc, PEcdRet.class ).queryAllRows().execute().forEach( p -> logWriter.println( p.getCTEXT() ), null );
-
-                    if( ret != null && ret == 0 )
-                    {
-                        tc.commit();
-
-                        logWriter.println( "   COMMIT" );
-                        logWriter.println( "   Результат : ОК" );
-                        logWriter.println( "   Информация: " + callLoader.get("RESULT_INFO") );
-
-                        loadContext.okIncrement();
-
-                        continue;
-                    }
-                    else
-                    {
-                        tc.rollback();
-
-                        logWriter.println( "   ROLLBACK" );
-                        logWriter.println( "   Результат : ERROR" );
-                        logWriter.println( "   Информация: " + callLoader.get("RESULT_INFO") );
-                    }
+                            catch( Exception ignored ) {
+                            }
+                        }
+                    });
                 }
-                catch( Throwable th ) {
+
+                xmlAgr = x.asXml( );
+
+                // Сохраняем файл с XML-договором
+                if( isCreateEcdXml )
+                    loadContext.saveXml( s_num, xmlAgr );
+
+                logWriter.println( "send CDA to DB: identifier = {" + s_num + "} ..." );
+
+                Integer
+                     ret =
+                        callLoader
+                            //.set( "CDATA_XML",      new ByteArrayInputStream( x.asBytes(StandardCharsets.UTF_8) )  )
+                            .set("CDATA_XML", xmlAgr)
+                            .set("PRVD_ID", loadContext.provider().getIdentifier())
+                            .set("PARAMETERS_XML", xmlParameters)
+                        .execute()
+                            .getReturnValue();
+
+                     new SQLDataSet<>( tc, PEcdRet.class ).queryAllRows().execute().forEach( p -> logWriter.println( p.getCTEXT() ), null );
+
+                if( ret != null && ret == 0 )
+                {
+                    tc.commit();
+
+                    logWriter.println( "   COMMIT" );
+                    logWriter.println( "   Результат : ОК" );
+                    logWriter.println( "   Информация: " + callLoader.get("RESULT_INFO") );
+
+                    loadContext.okIncrement();
+
+                    continue;
+                }
+                else
+                {
                     tc.rollback();
-                    throw th;
-                }
 
-                loadContext.saveBadXml( s_num, xmlAgr );
-            }//end for
-        }
-        catch( Throwable th ) {
-            JInvErrorService.handleException( null, th );
-        }
+                    logWriter.println( "   ROLLBACK" );
+                    logWriter.println( "   Результат : ERROR" );
+                    logWriter.println( "   Информация: " + callLoader.get("RESULT_INFO") );
+                }
+            }
+            catch( Throwable th ) {
+                tc.rollback();
+                throw th;
+            }
+
+            loadContext.saveBadXml( s_num, xmlAgr );
+        }//end for
     }
 
     /** */

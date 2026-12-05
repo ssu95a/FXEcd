@@ -46,8 +46,6 @@ import ru.inversion.db.entity.DBReturningValue;
                                  + "IN( SELECT iGcsCus FROM gcs WHERE IGCSCAT = 6 AND IGCSNUM = 13) AND ECD_i2i.Ci_Id = a.iCusNum AND ECD_i2i.Ent_Id = 7 AND ECD_i2i.cProv_Id = :CPROV_ID"),
         @NamedNativeQuery( name  ="INSURE_TYPE",
                            query = "SELECT ECD_I2I.ROWID, ECD_I2I.CI_ID, a.creferencename cname, ECD_I2I.CE_ID FROM dg_ref a, ECD_I2I WHERE ECD_i2i.Ent_Id = 8 and a.ireferencenum = ECD_I2I.CI_ID and a.creferencetype = 'CD_INSUR_TYPE' AND ecd_i2i.cprov_id = :CPROV_ID"),
-        @NamedNativeQuery( name  ="GUARENTEE_ATTRUBUTE",
-                           query = "select ECD_I2I.ROWID, ECD_I2I.CI_ID, a.NAME CNAME, ECD_I2I.CE_ID from ATTRIBUTE_LIST a, ECD_I2I WHERE ECD_i2i.Ent_Id = 9 and a.id = ECD_I2I.CI_ID AND ecd_i2i.cprov_id = :CPROV_ID" ),
         @NamedNativeQuery( name  ="CZO_OBJECT_ATTRUBUTE",
                            query = "select ECD_I2I.ROWID, ECD_I2I.CI_ID, a.NAME CNAME, ECD_I2I.CE_ID from ATTRIBUTE_LIST a, ECD_I2I WHERE ECD_i2i.Ent_Id = 9 and a.id = ECD_I2I.CI_ID AND ecd_i2i.cprov_id = :CPROV_ID" ),
         @NamedNativeQuery( name  ="MSFO_STGLST",
