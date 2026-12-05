@@ -14,6 +14,7 @@ import org.controlsfx.control.PropertySheet;
 import ru.inversion.bicomp.util.RootWindowUtil;
 import ru.inversion.dataset.ParametersByName;
 import ru.inversion.fx.form.ActionFactory;
+import ru.inversion.fx.form.Alerts;
 import ru.inversion.fx.form.FileChooserDialog;
 import ru.inversion.fx.form.FXEntity;
 import ru.inversion.fx.form.JInvFXFormController;
@@ -138,6 +139,9 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     @FXML
     JInvButton addPartButton;
 
+    @FXML
+    JInvButton delPartButton;
+
     /* */
     final ParametersByName formParameters = new ParametersByName() {
         @Override
@@ -162,8 +166,9 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     /** */
     private void initPartsPane()
     {
-        refreshPartsPane();
         ActionFactory.initButton( addPartButton, addPartButton.getType(), this::onAddPart );
+        ActionFactory.initButton( delPartButton, delPartButton.getType(), this::onDelPart );
+        refreshPartsPane();
     }
 
     private void refreshPartsPane()
@@ -176,8 +181,11 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         for( AgrPart part : model.getParts() )
             tabs.add( createPartTab( part ) );
 
+        final List<Tab> oldTabs = new ArrayList<>( partsTabPane.getTabs() );
         partsTabPane.getTabs().setAll( tabs );
+        oldTabs.forEach( this::releasePartTab );
         partsTabPane.getSelectionModel().selectFirst();
+        updatePartActions();
     }
 
     private Tab createPartTab( AgrPart part )
@@ -190,6 +198,7 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
         final Tab tab = new Tab( Integer.toString( part.partNum() ), sheet );
         tab.setClosable( false );
+        tab.setUserData( part );
         return tab;
     }
 
@@ -198,6 +207,44 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         final Tab tab = createPartTab( getDataObject().addPart() );
         partsTabPane.getTabs().add( tab );
         partsTabPane.getSelectionModel().select( tab );
+        updatePartActions();
+    }
+
+    private void onDelPart( ActionEvent unused )
+    {
+        final AgrModel model = getDataObject();
+        final Tab tab = partsTabPane.getSelectionModel().getSelectedItem();
+        if( tab == null || !(tab.getUserData() instanceof AgrPart) || model.getParts().size() <= 1 )
+            return;
+
+        final AgrPart part = (AgrPart) tab.getUserData();
+        if( !Alerts.yesNo( getViewContext(), "Удаление части", "Удалить часть № " + part.partNum() + "?" ) )
+            return;
+
+        // A confirmation dialog may run a nested FX event loop.
+        if( model != getDataObject() || !partsTabPane.getTabs().contains( tab ) )
+            return;
+
+        if( model.removePart( part ) )
+        {
+            partsTabPane.getTabs().remove( tab );
+            releasePartTab( tab );
+            updatePartActions();
+        }
+    }
+
+    private void releasePartTab( Tab tab )
+    {
+        if( tab.getContent() instanceof JInvPropertySheet )
+            ((JInvPropertySheet) tab.getContent()).getItems().clear();
+
+        tab.setContent( null );
+        tab.setUserData( null );
+    }
+
+    private void updatePartActions()
+    {
+        delPartButton.setDisable( getDataObject().getParts().size() <= 1 );
     }
 
     @Override

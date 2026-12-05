@@ -26,7 +26,6 @@
 <?import ru.inversion.fx.form.controls.JInvTextArea?>
 <?import ru.inversion.fx.form.controls.JInvTextField?>
 <?import ru.inversion.fx.form.controls.JInvToolBar?>
-<?import ru.inversion.fx.form.controls.sheet.JInvPropertySheet?>
 
 <?import javafx.scene.control.Separator?>
 <JInvTabPane xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.CreateAgrController">
@@ -204,15 +203,7 @@
                               <VBox prefWidth="600.0">
                                  <children>
                                       <JInvToolBar fx:id="partsToolbar" orientation="VERTICAL" />
-                                      <JInvTabPane fx:id="partsTabPane" VBox.vgrow="ALWAYS">
-                                         <tabs>
-                                            <Tab fx:id="tab1" closable="false" text="1">
-                                              <content>
-                                                  <JInvPropertySheet fx:id="sheet1" mode="CATEGORY" modeSwitcherVisible="false" searchBoxVisible="false" />
-                                              </content>
-                                            </Tab>
-                                         </tabs>
-                                      </JInvTabPane>
+                                      <JInvTabPane fx:id="partsTabPane" VBox.vgrow="ALWAYS" />
                                  </children>
                               </VBox>
                            </content>

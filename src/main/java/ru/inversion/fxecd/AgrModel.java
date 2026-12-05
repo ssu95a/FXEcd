@@ -579,6 +579,11 @@ public String toString() {
         return part( parts.isEmpty() ? 1 : Math.incrementExact( parts.lastKey() ) );
     }
 
+    public boolean removePart( AgrPart part ) {
+        return part != null && parts.size() > 1
+                && parts.remove( part.partNum(), part );
+    }
+
     /** */
     public AgrPart part( int n )
     {
