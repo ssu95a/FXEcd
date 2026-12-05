@@ -127,6 +127,12 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     @FXML
     JInvPropertySheet sheet1;
 
+    @FXML
+    JInvTabPane partsTabPane;
+
+    @FXML
+    JInvButton addPartButton;
+
     /* */
     final ParametersByName formParameters = new ParametersByName() {
         @Override

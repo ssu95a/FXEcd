@@ -201,10 +201,10 @@
       
                         <TitledPane animated="false" collapsible="false" text="%PART" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                            <content>
-                              <VBox prefWidth="598.0">
+                              <VBox prefWidth="600.0">
                                  <children>
                                       <JInvToolBar fx:id="partsToolbar" orientation="VERTICAL" />
-                                      <JInvTabPane VBox.vgrow="ALWAYS">
+                                      <JInvTabPane fx:id="partsTabPane" VBox.vgrow="ALWAYS">
                                          <tabs>
                                             <Tab fx:id="tab1" closable="false" text="1">
                                               <content>
