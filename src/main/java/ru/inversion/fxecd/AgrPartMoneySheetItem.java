@@ -1,7 +1,6 @@
 package ru.inversion.fxecd;
 
 
-import javafx.beans.property.Property;
 import javafx.beans.value.ObservableValue;
 import org.controlsfx.control.PropertySheet;
 import org.controlsfx.property.editor.AbstractPropertyEditor;
@@ -42,8 +41,13 @@ public class AgrPartMoneySheetItem extends AgrPartSheetItem<BigDecimal> {
     }
 
     @Override
-    protected Property<BigDecimal> propertyValue() {
-        return agrPart.sum(sumType);
+    protected BigDecimal readValue() {
+        return agrPart.getSum( sumType );
+    }
+
+    @Override
+    protected void writeValue( BigDecimal value ) {
+        agrPart.setSum( sumType, value );
     }
 
     @Override

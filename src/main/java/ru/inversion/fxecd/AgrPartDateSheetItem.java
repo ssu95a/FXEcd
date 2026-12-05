@@ -1,9 +1,7 @@
 package ru.inversion.fxecd;
 
 
-import javafx.beans.property.Property;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /** */
@@ -37,7 +35,12 @@ public class AgrPartDateSheetItem extends AgrPartSheetItem<LocalDate> {
     }
 
     @Override
-    protected Property<LocalDate> propertyValue() {
-        return agrPart.date(dateType);
+    protected LocalDate readValue() {
+        return agrPart.getDate( dateType );
+    }
+
+    @Override
+    protected void writeValue( LocalDate value ) {
+        agrPart.setDate( dateType, value );
     }
 }

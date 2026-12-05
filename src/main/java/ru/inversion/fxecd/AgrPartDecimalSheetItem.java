@@ -1,22 +1,26 @@
 package ru.inversion.fxecd;
 
 
-import javafx.beans.property.Property;
 
 import java.math.BigDecimal;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** */
 public class AgrPartDecimalSheetItem extends AgrPartSheetItem<BigDecimal> {
 
     final String  category, name;
-    final Property<BigDecimal> property;
+    final Supplier<BigDecimal> getter;
+    final Consumer<BigDecimal> setter;
 
     /** */
-    public AgrPartDecimalSheetItem( String category, String name, AgrPart agrPart, Property<BigDecimal> property)
+    public AgrPartDecimalSheetItem( String category, String name, AgrPart agrPart,
+                                   Supplier<BigDecimal> getter, Consumer<BigDecimal> setter )
     {
         super(agrPart);
         this.category = category;
-        this.property = property;
+        this.getter   = getter;
+        this.setter   = setter;
         this.name     = name;
     }
 
@@ -41,7 +45,12 @@ public class AgrPartDecimalSheetItem extends AgrPartSheetItem<BigDecimal> {
     }
 
     @Override
-    protected Property<BigDecimal> propertyValue() {
-        return property;
+    protected BigDecimal readValue() {
+        return getter.get();
+    }
+
+    @Override
+    protected void writeValue( BigDecimal value ) {
+        setter.accept( value );
     }
 }

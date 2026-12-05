@@ -15,6 +15,7 @@ import ru.inversion.bicomp.util.RootWindowUtil;
 import ru.inversion.dataset.ParametersByName;
 import ru.inversion.fx.form.ActionFactory;
 import ru.inversion.fx.form.FileChooserDialog;
+import ru.inversion.fx.form.FXEntity;
 import ru.inversion.fx.form.JInvFXFormController;
 import ru.inversion.fx.form.controls.*;
 import ru.inversion.fx.form.controls.sheet.JInvPropertySheet;
@@ -23,7 +24,6 @@ import ru.inversion.fxcdsale.CDSaleApp;
 import ru.inversion.fxcdsale.PCDSale;
 import ru.inversion.fxcdsale.SaleTypeEnum;
 import ru.inversion.fxcus.cuslov.PCusLOV;
-import ru.inversion.utils.Pair;
 import ru.inversion.utils.S;
 import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
@@ -114,6 +114,9 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     JInvTextField uuidField;
 
     @FXML
+    JInvTextField agrJurField;
+
+    @FXML
     CheckListView finResultCheckList;
 
     @FXML
@@ -126,8 +129,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     @FXML
     JInvButton btClearPfl;
 
-    @FXML
-    JInvPropertySheet sheet1;
+    // Local edit buffer, deliberately not the controller's DAO-managed FXEntity.
+    private FXEntity<AgrModel> formEntity;
 
     @FXML
     JInvTabPane partsTabPane;
@@ -170,19 +173,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
             model.addPart();
 
         final List<Tab> tabs = new ArrayList<>();
-        final Tab firstTab = partsTabPane.getTabs().get(0);
-
         for( AgrPart part : model.getParts() )
-        {
-            if( tabs.isEmpty() )
-            {
-                sheet1.getItems().setAll( AgrPartSheetItem.makeList( part ) );
-                firstTab.setText( Integer.toString( part.partNum() ) );
-                tabs.add( firstTab );
-            }
-            else
-                tabs.add( createPartTab( part ) );
-        }
+            tabs.add( createPartTab( part ) );
 
         partsTabPane.getTabs().setAll( tabs );
         partsTabPane.getSelectionModel().selectFirst();
@@ -302,7 +294,9 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
             File f = fcd.addFilter("XML файлы", "*.xml").title("Выбор файла для загузки данных").showOpenDialog(getViewContext().getWindow());
             if (f != null) {
                 final IDco dc = Dco.parseXml(f);
-                AgrModel.loadXml(dc, getDataObject() );
+                final AgrModel loaded = AgrModel.loadXml( dc );
+                setDataObject( loaded );
+                formEntity.resetBaseEntity( loaded );
                 refreshPartsPane();
             }
         }
@@ -311,51 +305,33 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         }
     }
 
-    final List<Pair<Property,Property>> bindPairs = new ArrayList<>();
-
-    /** */
-    private void bindBidirectional( Property p1, Property p2 ) {
-        p2.bindBidirectional(p1);
-        //bindPairs.add( Pair.makePair(p2,p1) );
+    private <V> void bind( String name, Property<V> editorProperty ) {
+        editorProperty.bindBidirectional( formEntity.<V>getProperty( name ) );
     }
 
-    private void unbindBidirectional(  ) {
-        bindPairs.forEach( pair->pair.first.unbindBidirectional(pair.second) );
-        bindPairs.clear();
-    }
-
-    /** */
     @Override
     protected void bindControls() throws Exception {
 
-        AgrModel agrModel = getDataObject();
+        formEntity = new FXEntity<>( getDataObject() );
 
-        bindBidirectional( agrModel.date(AgrModel.DateTypeEnum.accept), acceptDateCalendar.valueProperty());
+        bind( "acceptDate", acceptDateCalendar.valueProperty() );
+        bind( "originalDate", firstBgnCalendar.valueProperty() );
+        bind( "originalDateEnd", firstEndCalendar.valueProperty() );
 
-        bindBidirectional( agrModel.date( AgrModel.DateTypeEnum.original_date     ), firstBgnCalendar.valueProperty() );
-        bindBidirectional( agrModel.date( AgrModel.DateTypeEnum.original_date_end ), firstEndCalendar.valueProperty() );
+        bind( "premium", premiumField.valueProperty() );
+        bind( "agrSum", agrSumField.valueProperty() );
+        bind( "monthlySum", monthlySumField.valueProperty() );
+        bind( "discount", discountField.valueProperty() );
 
-        bindBidirectional( agrModel.sum( AgrModel.SumTypeEnum.premium ), premiumField.valueProperty());
-        bindBidirectional( agrModel.sum( AgrModel.SumTypeEnum.agr     ), agrSumField.valueProperty());
-        bindBidirectional( agrModel.sum( AgrModel.SumTypeEnum.monthly ), monthlySumField.valueProperty());
-
-        bindBidirectional( agrModel.coefficient(AgrModel.CoefficientTypeEnum.discount),  discountField.valueProperty() );
-
-        bindBidirectional( agrModel.discountProperty(), discountField.valueProperty() );
-
-        bindBidirectional( agrModel.agrIdProperty(), agrNumField.valueProperty() );
-
-        bindBidirectional( agrModel.mdaIdProperty().asObject(), md2IdField.valueProperty() );
-
-        bindBidirectional( agrModel.cusIdProperty().asObject(), cusIdField.valueProperty() );
-
-        bindBidirectional( agrModel.currencyProperty(), curField.curValueProperty() );
-
-        bindBidirectional( agrModel.uuidProperty(), uuidField.textProperty() );
-
-        bindBidirectional( agrModel.purchaseTypeProperty(),  purchaseChoiceBox.valueProperty() );
-
-        bindBidirectional( agrModel.noteProperty(), noteArea.textProperty());
+        bind( "agrId", agrNumField.valueProperty() );
+        bind( "mdaId", md2IdField.valueProperty() );
+        bind( "cusId", cusIdField.valueProperty() );
+        bind( "goalId", goalIdField.valueProperty() );
+        bind( "jurNum", agrJurField.textProperty() );
+        bind( "currency", curField.curValueProperty() );
+        bind( "uuid", uuidField.textProperty() );
+        bind( "purchaseType", purchaseChoiceBox.valueProperty() );
+        bind( "note", noteArea.textProperty() );
     }
 
     /** */
@@ -423,6 +399,7 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     /** */
     private void getData()
     {
+        formEntity.commit();
         final IndexedCheckModel<String> checkModel = finResultCheckList.getCheckModel();
         final StringBuilder sb = new StringBuilder(g_finResList.length);
         for( int i = 0; i < g_finResList.length; i++ )

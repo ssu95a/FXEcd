@@ -1,8 +1,5 @@
 package ru.inversion.fxecd;
 
-import javafx.beans.property.IntegerProperty;
-import javafx.beans.property.SimpleIntegerProperty;
-import javafx.beans.property.SimpleObjectProperty;
 import ru.inversion.utils.dco.IDco;
 
 import java.math.BigDecimal;
@@ -16,44 +13,66 @@ import static ru.inversion.fxecd.AgrModel.RateTypeEnum.interest_rate;
 /** */
 public class AgrPart {
 
-    final private int partNum;
+    private final int partNum;
+    private final Map<AgrModel.DateTypeEnum, LocalDate> dateMap = new EnumMap<>( AgrModel.DateTypeEnum.class );
+    private final Map<AgrModel.SumTypeEnum, BigDecimal> sumMap = new EnumMap<>( AgrModel.SumTypeEnum.class );
+    private final Map<AgrModel.CoefficientTypeEnum, BigDecimal> coefficientMap = new EnumMap<>( AgrModel.CoefficientTypeEnum.class );
+    private final Map<AgrModel.PenaltyTypeEnum, BigDecimal> penaltyMap = new EnumMap<>( AgrModel.PenaltyTypeEnum.class );
+    private final Map<AgrModel.OverdueTypeEnum, Integer> overdueMap = new EnumMap<>( AgrModel.OverdueTypeEnum.class );
+    private final Map<AgrModel.RateTypeEnum, BigDecimal> ratesMap = new EnumMap<>( AgrModel.RateTypeEnum.class );
 
-    final private Map<AgrModel.DateTypeEnum, SimpleObjectProperty<LocalDate>> dateMap = new EnumMap<>(AgrModel.DateTypeEnum.class);
-    final private Map<AgrModel.SumTypeEnum, SimpleObjectProperty<BigDecimal>> sumMap = new EnumMap<>(AgrModel.SumTypeEnum.class);
-    final private Map<AgrModel.CoefficientTypeEnum, SimpleObjectProperty<BigDecimal>> coefficientMap = new EnumMap<>(AgrModel.CoefficientTypeEnum.class);
-    final private Map<AgrModel.PenaltyTypeEnum, SimpleObjectProperty<BigDecimal>> penaltyMap = new EnumMap<>(AgrModel.PenaltyTypeEnum.class);
-    final private Map<AgrModel.OverdueTypeEnum, IntegerProperty> overdueMap = new EnumMap<>(AgrModel.OverdueTypeEnum.class);
-    final private Map<AgrModel.RateTypeEnum, SimpleObjectProperty<BigDecimal>> ratesMap = new EnumMap<>(AgrModel.RateTypeEnum.class);
-
-    /** */
-    public AgrPart(int partNum) {
+    public AgrPart( int partNum ) {
+        if( partNum <= 0 )
+            throw new IllegalArgumentException( "Номер части должен быть положительным: " + partNum );
         this.partNum = partNum;
     }
 
-    public SimpleObjectProperty<LocalDate> date(AgrModel.DateTypeEnum type) {
-        return dateMap.computeIfAbsent(type, t -> new SimpleObjectProperty<>(this, type.name()));
+    public LocalDate getDate( AgrModel.DateTypeEnum type ) {
+        return dateMap.get( type );
     }
 
-
-    /* Сумма по типу */
-    public SimpleObjectProperty<BigDecimal> sum(AgrModel.SumTypeEnum type) {
-        return sumMap.computeIfAbsent(type, t -> new SimpleObjectProperty<>(this, type.name()));
+    public void setDate( AgrModel.DateTypeEnum type, LocalDate value ) {
+        AgrModel.putValue( dateMap, type, value );
     }
 
-    public SimpleObjectProperty<BigDecimal> coefficient(AgrModel.CoefficientTypeEnum type) {
-        return coefficientMap.computeIfAbsent(type, t -> new SimpleObjectProperty<>(this, type.name()));
+    public BigDecimal getSum( AgrModel.SumTypeEnum type ) {
+        return sumMap.get( type );
     }
 
-    public SimpleObjectProperty<BigDecimal> penalty(AgrModel.PenaltyTypeEnum type) {
-        return penaltyMap.computeIfAbsent(type, t -> new SimpleObjectProperty<>(this, type.name()));
+    public void setSum( AgrModel.SumTypeEnum type, BigDecimal value ) {
+        AgrModel.putValue( sumMap, type, value );
     }
 
-    public SimpleObjectProperty<BigDecimal> rate(AgrModel.RateTypeEnum type) {
-        return ratesMap.computeIfAbsent(type, t -> new SimpleObjectProperty<>(this, type.name()));
+    public BigDecimal getCoefficient( AgrModel.CoefficientTypeEnum type ) {
+        return coefficientMap.get( type );
     }
 
-    public IntegerProperty overdue(AgrModel.OverdueTypeEnum type) {
-        return overdueMap.computeIfAbsent(type, t -> new SimpleIntegerProperty(this, type.name()));
+    public void setCoefficient( AgrModel.CoefficientTypeEnum type, BigDecimal value ) {
+        AgrModel.putValue( coefficientMap, type, value );
+    }
+
+    public BigDecimal getPenalty( AgrModel.PenaltyTypeEnum type ) {
+        return penaltyMap.get( type );
+    }
+
+    public void setPenalty( AgrModel.PenaltyTypeEnum type, BigDecimal value ) {
+        AgrModel.putValue( penaltyMap, type, value );
+    }
+
+    public BigDecimal getRate( AgrModel.RateTypeEnum type ) {
+        return ratesMap.get( type );
+    }
+
+    public void setRate( AgrModel.RateTypeEnum type, BigDecimal value ) {
+        AgrModel.putValue( ratesMap, type, value );
+    }
+
+    public Integer getOverdue( AgrModel.OverdueTypeEnum type ) {
+        return overdueMap.getOrDefault( type, 0 );
+    }
+
+    public void setOverdue( AgrModel.OverdueTypeEnum type, Integer value ) {
+        AgrModel.putValue( overdueMap, type, value );
     }
 
     /** */
@@ -70,47 +89,47 @@ public class AgrPart {
 
         for (AgrModel.DateTypeEnum e : AgrModel.DateTypeEnum.values())
         {
-            if( dateMap.containsKey(e) && dateMap.get(e).getValue() != null ) {
+            if( dateMap.containsKey(e) && dateMap.get(e) != null ) {
                 IDco d = dc.e("CDA_DATE").append("item");
                 d.a("id").set(e.name());
-                d.set(dateMap.get(e).getValue());
+                d.set(dateMap.get(e));
             }
         }
 
         for( AgrModel.SumTypeEnum e : AgrModel.SumTypeEnum.values() ) {
 
-            if( sumMap.containsKey(e) && sumMap.get(e).getValue() != null ) {
+            if( sumMap.containsKey(e) && sumMap.get(e) != null ) {
                 IDco d = dc.e("CDA_SUM").append("item");
                 d.a("id").set(e.name());
-                d.set(sumMap.get(e).getValue());
+                d.set(sumMap.get(e));
             }
         }
 
         for( AgrModel.PenaltyTypeEnum e : AgrModel.PenaltyTypeEnum.values() ) {
 
-            if( penaltyMap.containsKey(e) && penaltyMap.get(e).getValue() != null ) {
+            if( penaltyMap.containsKey(e) && penaltyMap.get(e) != null ) {
                 IDco d = dc.e("CDA_PENALTY").append("item");
                 d.a("id").set(e.name());
-                d.set(penaltyMap.get(e).getValue());
+                d.set(penaltyMap.get(e));
             }
         }
 
         for( AgrModel.RateTypeEnum e : Collections.singleton(AgrModel.RateTypeEnum.interest_rate_on_overdue_debt) ) {
 
-            if( ratesMap.containsKey(e) && ratesMap.get(e).getValue() != null ) {
+            if( ratesMap.containsKey(e) && ratesMap.get(e) != null ) {
                 IDco d = dc.e("CDA_RATE").append("item");
                 d.a("id").set(e.name());
-                d.set(ratesMap.get(e).getValue());
+                d.set(ratesMap.get(e));
             }
         }
 
-        if( ratesMap.containsKey(interest_rate) && ratesMap.get(interest_rate).getValue() != null )
-            dc.e("interest_rate").set( ratesMap.get(interest_rate).getValue() );
+        if( ratesMap.containsKey(interest_rate) && ratesMap.get(interest_rate) != null )
+            dc.e("interest_rate").set( ratesMap.get(interest_rate) );
 
         for( AgrModel.OverdueTypeEnum e : AgrModel.OverdueTypeEnum.values() ) {
 
-            if( overdueMap.containsKey(e) && overdueMap.get(e).getValue() != null && overdueMap.get(e).get() > 0 ) {
-                dc.e(e.name()).set(overdueMap.get(e).getValue());
+            if( overdueMap.containsKey(e) && overdueMap.get(e) != null && overdueMap.get(e) > 0 ) {
+                dc.e(e.name()).set(overdueMap.get(e));
             }
         }
     }
@@ -120,7 +139,7 @@ public class AgrPart {
     {
         final Integer overdue = dc.getIfPresent(type.name(),Integer.class);
         if( overdue != null )
-            part.overdue( type ).setValue(overdue);
+            part.setOverdue( type, overdue );
     }
 
     /** */
@@ -140,7 +159,7 @@ public class AgrPart {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.date( AgrModel.DateTypeEnum.valueOf(id)).set( x.value(LocalDate.class) );
+                    part.setDate( AgrModel.DateTypeEnum.valueOf(id), x.value(LocalDate.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_DATE/item");
@@ -152,7 +171,7 @@ public class AgrPart {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.sum( AgrModel.SumTypeEnum.valueOf(id)).set( x.value(BigDecimal.class) );
+                    part.setSum( AgrModel.SumTypeEnum.valueOf(id), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_SUM/item");
@@ -168,7 +187,7 @@ public class AgrPart {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.rate( AgrModel.RateTypeEnum.valueOf(id)).set( x.value(BigDecimal.class) );
+                    part.setRate( AgrModel.RateTypeEnum.valueOf(id), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_RATE/item");
@@ -177,14 +196,14 @@ public class AgrPart {
 
         BigDecimal r = dc.getIfPresent( "interest_rate", BigDecimal.class );
         if( r != null )
-            part.rate(interest_rate).set(r);
+            part.setRate( interest_rate, r );
 
         dc.select("CDA_PENALTY/item").forEach( x ->
             {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.penalty( AgrModel.PenaltyTypeEnum.valueOf(id)).set( x.value(BigDecimal.class) );
+                    part.setPenalty( AgrModel.PenaltyTypeEnum.valueOf(id), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_PENALTY/item");

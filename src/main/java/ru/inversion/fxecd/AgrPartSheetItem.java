@@ -1,6 +1,5 @@
 package ru.inversion.fxecd;
 
-import javafx.beans.property.Property;
 import javafx.beans.value.ObservableValue;
 import org.controlsfx.control.PropertySheet;
 import ru.inversion.utils.converter.TypeConverter;
@@ -18,9 +17,7 @@ public abstract class AgrPartSheetItem<T> implements PropertySheet.Item{
     }
 
     @Override
-    public Class<T> getType() {
-        return null;
-    }
+    public abstract Class<T> getType();
 
     @Override
     public String getDescription() {
@@ -29,12 +26,12 @@ public abstract class AgrPartSheetItem<T> implements PropertySheet.Item{
 
     @Override
     public Object getValue() {
-        return propertyValue().getValue();
+        return readValue();
     }
 
     @Override
     public void setValue(Object o) {
-        propertyValue().setValue(TypeConverter.convert(o, getType()));
+        writeValue( TypeConverter.convert( o, getType() ) );
     }
 
     @Override
@@ -42,11 +39,13 @@ public abstract class AgrPartSheetItem<T> implements PropertySheet.Item{
         return true;
     }
 
+    @Override
     public Optional<ObservableValue<? extends Object>> getObservableValue() {
-        return Optional.of(propertyValue());
+        return Optional.empty();
     }
 
-    abstract protected Property<T> propertyValue();
+    protected abstract T readValue();
+    protected abstract void writeValue( T value );
 
 
     /** */
@@ -73,12 +72,12 @@ public abstract class AgrPartSheetItem<T> implements PropertySheet.Item{
         AgrModel.RateTypeEnum[] rates = AgrModel.RateTypeEnum.values();
         //
         for( AgrModel.RateTypeEnum e : rates )
-            items.add( new AgrPartDecimalSheetItem("2. Ставки", e.name(), part, part.rate(e)) );
+            items.add( new AgrPartDecimalSheetItem( "2. Ставки", e.name(), part, () -> part.getRate(e), v -> part.setRate(e, v) ) );
 
         AgrModel.PenaltyTypeEnum[] penalties = {AgrModel.PenaltyTypeEnum.DEBT, AgrModel.PenaltyTypeEnum.PERCENT};
         //
         for( AgrModel.PenaltyTypeEnum e : penalties )
-            items.add( new AgrPartDecimalSheetItem("3. Пени", e.name(), part, part.penalty(e)) );
+            items.add( new AgrPartDecimalSheetItem( "3. Пени", e.name(), part, () -> part.getPenalty(e), v -> part.setPenalty(e, v) ) );
 
         AgrModel.OverdueTypeEnum[] overdues = AgrModel.OverdueTypeEnum.values();
         //

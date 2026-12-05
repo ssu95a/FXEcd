@@ -1,10 +1,7 @@
 package ru.inversion.fxecd;
 
 
-import javafx.beans.property.Property;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import java.time.LocalDate;
 
 /** */
 public class AgrPartIntSheetItem extends AgrPartSheetItem<Integer> {
@@ -37,7 +34,12 @@ public class AgrPartIntSheetItem extends AgrPartSheetItem<Integer> {
     }
 
     @Override
-    protected Property<Integer> propertyValue() {
-        return agrPart.overdue(overdueType).asObject();
+    protected Integer readValue() {
+        return agrPart.getOverdue( overdueType );
+    }
+
+    @Override
+    protected void writeValue( Integer value ) {
+        agrPart.setOverdue( overdueType, value );
     }
 }

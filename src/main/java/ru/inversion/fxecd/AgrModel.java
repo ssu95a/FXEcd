@@ -1,7 +1,6 @@
 package ru.inversion.fxecd;
 
 
-import javafx.beans.property.*;
 import ru.inversion.utils.S;
 import ru.inversion.utils.U;
 import ru.inversion.utils.dco.IDco;
@@ -9,7 +8,6 @@ import ru.inversion.utils.dco.IDco;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
-import java.util.function.Function;
 
 /** */
 public class AgrModel {
@@ -212,6 +210,8 @@ public String toString() {
                     return DISCOUNT;
                 case 2:
                     return PREMIUM;
+                case 3:
+                    return NONE;
                 default:
                     return null;
             }
@@ -318,255 +318,253 @@ public String toString() {
     }
 
 
-    /* Номер, договора */
-    private SimpleObjectProperty<BigDecimal> agrIdProperty = new SimpleObjectProperty<>(this,"agrId" );
+    private BigDecimal agrId;
+    private BigDecimal initialId;
+    private Long mdaId = 0L;
+    private String currency;
+    private CreateMode createMode = CreateMode.NEW;
+    private PurchaseTypeEnum purchaseType;
+    private Long cusId = 0L;
+    private String jurNum;
+    private String uuid;
+    private String note;
+    private Long saleId = 0L;
+    private Long goalId = 0L;
+    private int periodY;
+    private int periodM;
+    private int periodD;
+    private boolean owd;
+    private String finResult;
 
-    private SimpleObjectProperty<BigDecimal> initialIdProperty = new SimpleObjectProperty<>(this,"initialId" );
+    private final Map<DateTypeEnum, LocalDate> dateMap = new EnumMap<>( DateTypeEnum.class );
+    private final Map<SumTypeEnum, BigDecimal> sumMap = new EnumMap<>( SumTypeEnum.class );
+    private final Map<CoefficientTypeEnum, BigDecimal> coefficientMap = new EnumMap<>( CoefficientTypeEnum.class );
 
-    /* Номер, макета */
-    private LongProperty mdaIdProperty = new SimpleLongProperty(this,"mdaId",  0L );
-
-    /* Валюта */
-    private StringProperty currencyProperty = new SimpleStringProperty(this,"currency"  );
-
-    /* Режим создания */
-    private ObjectProperty<CreateMode> createModeProperty = new SimpleObjectProperty<>(this,"createMode", CreateMode.NEW  );
-
-    /* Тип приобретения */
-    private ObjectProperty<PurchaseTypeEnum> purchaseTypeProperty = new SimpleObjectProperty<>(this,"PurchaseType" );
-
-    /* Номер, клиента */
-    private LongProperty cusIdProperty = new SimpleLongProperty(this,"cusId",  0L );
-
-    /* Юр номер договора */
-    private StringProperty jurNumProperty = new SimpleStringProperty(this,"jurNum"  );
-
-    /* uuid договора */
-    private StringProperty uuidProperty = new SimpleStringProperty(this,"uuid"  );
-
-    /* примечание к договору */
-    private StringProperty noteProperty = new SimpleStringProperty(this,"note"  );
-
-    /* Номер, портфеля */
-    private LongProperty saleIdProperty = new SimpleLongProperty(this,"saleId",  0L );
-
-    /* Цель, кредитования */
-    private LongProperty goalIdProperty = new SimpleLongProperty(this,"goalId",  0L );
-    public long getGoalId() {
-        return goalIdProperty.get();
-    }
-    public void setGoalId(long goalIdProperty) {
-        this.goalIdProperty.set(goalIdProperty);
+    static <K, V> void putValue( Map<K, V> map, K key, V value ) {
+        Objects.requireNonNull( key, "key" );
+        if( value == null )
+            map.remove( key );
+        else
+            map.put( key, value );
     }
 
-    /* Срок */
-    /* Лет */
-    private IntegerProperty periodYProperty = new SimpleIntegerProperty(this,"periodY");
-    /* Месяц */
-    private IntegerProperty periodMProperty = new SimpleIntegerProperty(this,"periodM");
-    /* Дней */
-    private IntegerProperty periodDProperty = new SimpleIntegerProperty(this,"periodD");
-
-    /* Оплата ОД в первый рабочий день */
-    private BooleanProperty owdProperty = new SimpleBooleanProperty(this,"owd", false);
-
-    /* Относить на финансовый результат */
-    private String finResult = null;
-
-    private ObjectProperty<BigDecimal> discountProperty = new SimpleObjectProperty<>(this,"discount");
-
-
-    final private Map<DateTypeEnum,SimpleObjectProperty<LocalDate>> dateMap = new EnumMap<>(DateTypeEnum.class);
-    final private Map<SumTypeEnum,SimpleObjectProperty<BigDecimal>> sumMap = new EnumMap<>(SumTypeEnum.class);
-    final private Map<CoefficientTypeEnum,SimpleObjectProperty<BigDecimal>> coefficientMap = new EnumMap<>(CoefficientTypeEnum.class);
-
-
-    /* Дата по типу */
-    public SimpleObjectProperty<LocalDate> date(DateTypeEnum type)
-    {
-        return dateMap.computeIfAbsent(type, t->new SimpleObjectProperty<>(this, type.name() ) );
+    public LocalDate getDate( DateTypeEnum type ) {
+        return dateMap.get( type );
     }
 
-    /* Сумма по типу */
-    public SimpleObjectProperty<BigDecimal> sum(SumTypeEnum type)
-    {
-        return sumMap.computeIfAbsent(type, t->new SimpleObjectProperty<>(this, type.name() ) );
+    public void setDate( DateTypeEnum type, LocalDate value ) {
+        putValue( dateMap, type, value );
     }
 
-    public SimpleObjectProperty<BigDecimal> coefficient(CoefficientTypeEnum type)
-    {
-        return coefficientMap.computeIfAbsent(type, t->new SimpleObjectProperty<>(this, type.name() ) );
+    public BigDecimal getSum( SumTypeEnum type ) {
+        return sumMap.get( type );
     }
 
-
-
-    /** */
-    public LongProperty goalIdProperty() {
-        return goalIdProperty;
+    public void setSum( SumTypeEnum type, BigDecimal value ) {
+        putValue( sumMap, type, value );
     }
 
-    /** */
-    public BigDecimal getDiscountProperty() {
-        return discountProperty.get();
+    public BigDecimal getCoefficient( CoefficientTypeEnum type ) {
+        return coefficientMap.get( type );
     }
-    public void setDiscountProperty(BigDecimal discountProperty) { this.discountProperty.set(discountProperty); }
-    public ObjectProperty<BigDecimal> discountProperty() { return discountProperty; }
 
+    public void setCoefficient( CoefficientTypeEnum type, BigDecimal value ) {
+        putValue( coefficientMap, type, value );
+    }
 
     public BigDecimal getAgrId() {
-        return agrIdProperty.get();
+        return agrId;
     }
 
-    public SimpleObjectProperty<BigDecimal>  agrIdProperty() {
-        return agrIdProperty;
+    public void setAgrId( BigDecimal value ) {
+        this.agrId = value;
     }
 
-    public void setAgrId(BigDecimal agrIdProperty) {
-        this.agrIdProperty.set(agrIdProperty);
+    public BigDecimal getInitialId() {
+        return initialId;
     }
 
-    public long getMdaId() {
-        return mdaIdProperty.get();
+    public void setInitialId( BigDecimal value ) {
+        this.initialId = value;
     }
-    public LongProperty mdaIdProperty() {
-        return mdaIdProperty;
+
+    public Long getMdaId() {
+        return mdaId;
     }
-    public void setMdaId(long mdaIdProperty) {
-        this.mdaIdProperty.set(mdaIdProperty);
+
+    public void setMdaId( Long value ) {
+        this.mdaId = value;
     }
 
     public String getCurrency() {
-        return currencyProperty.get();
+        return currency;
     }
 
-    public StringProperty currencyProperty() {
-        return currencyProperty;
-    }
-
-    public void setCurrency(String currency) {
-        this.currencyProperty.set(currency);
+    public void setCurrency( String value ) {
+        this.currency = value;
     }
 
     public CreateMode getCreateMode() {
-        return createModeProperty.get();
+        return createMode;
     }
 
-    public ObjectProperty<CreateMode> createModeProperty() {
-        return createModeProperty;
-    }
-
-    public void setCreateMode(CreateMode createModeProperty) {
-        this.createModeProperty.set(createModeProperty);
+    public void setCreateMode( CreateMode value ) {
+        this.createMode = value;
     }
 
     public PurchaseTypeEnum getPurchaseType() {
-        return purchaseTypeProperty.get();
-    }
-    public ObjectProperty<PurchaseTypeEnum> purchaseTypeProperty() {
-        return purchaseTypeProperty;
-    }
-    public void setPurchaseType(PurchaseTypeEnum type) {
-        this.purchaseTypeProperty.set(type);
+        return purchaseType;
     }
 
-    public LongProperty cusIdProperty() {
-        return cusIdProperty;
+    public void setPurchaseType( PurchaseTypeEnum value ) {
+        this.purchaseType = value;
     }
-    public long getCusId() {
-        return cusIdProperty.get();
+
+    public Long getCusId() {
+        return cusId;
     }
-    public void setCusId(long cusId) {
-        this.cusIdProperty.set(cusId);
+
+    public void setCusId( Long value ) {
+        this.cusId = value;
     }
 
     public String getJurNum() {
-        return jurNumProperty.get();
+        return jurNum;
     }
 
-    public StringProperty jurNumProperty() {
-        return jurNumProperty;
+    public void setJurNum( String value ) {
+        this.jurNum = value;
     }
 
-    public void setJurNum(String jurNumProperty) {
-        this.jurNumProperty.set(jurNumProperty);
-    }
-
-    public StringProperty uuidProperty() {
-        return uuidProperty;
-    }
     public String getUuid() {
-        return uuidProperty.get();
-    }
-    public void setUuid(String uuid) {
-        this.uuidProperty.set(uuid);
+        return uuid;
     }
 
-    public StringProperty noteProperty() {
-        return noteProperty;
+    public void setUuid( String value ) {
+        this.uuid = value;
     }
+
     public String getNote() {
-        return noteProperty.get();
-    }
-    public void setNote(String note) {
-        this.noteProperty.set(note);
+        return note;
     }
 
-
-    public LongProperty saleIdProperty() {
-        return saleIdProperty;
-    }
-    public long getSaleId() { return saleIdProperty.get(); }
-    public void setSaleId(long saleId) {
-        this.saleIdProperty.set(saleId);
+    public void setNote( String value ) {
+        this.note = value;
     }
 
-    public IntegerProperty periodYProperty() {
-        return periodYProperty;
+    public Long getSaleId() {
+        return saleId;
     }
+
+    public void setSaleId( Long value ) {
+        this.saleId = value;
+    }
+
+    public Long getGoalId() {
+        return goalId;
+    }
+
+    public void setGoalId( Long value ) {
+        this.goalId = value;
+    }
+
     public int getPeriodY() {
-        return periodYProperty.get();
-    }
-    public void setPeriodY(int periodY) {
-        this.periodYProperty.set(periodY);
+        return periodY;
     }
 
-    public IntegerProperty periodMProperty() {
-        return periodMProperty;
+    public void setPeriodY( int value ) {
+        this.periodY = value;
     }
+
     public int getPeriodM() {
-        return periodMProperty().get();
-    }
-    public void setPeriodM(int periodM) {
-        this.periodMProperty().set(periodM);
+        return periodM;
     }
 
-    public IntegerProperty periodDProperty() {
-        return periodDProperty;
+    public void setPeriodM( int value ) {
+        this.periodM = value;
     }
+
     public int getPeriodD() {
-        return periodDProperty.get();
-    }
-    public void setPeriodD(int periodD) {
-        this.periodDProperty.set(periodD);
+        return periodD;
     }
 
-    public BooleanProperty owdProperty() {
-        return owdProperty;
+    public void setPeriodD( int value ) {
+        this.periodD = value;
     }
+
     public boolean isOwd() {
-        return owdProperty.get();
-    }
-    public void setOwd(boolean owdProperty) {
-        this.owdProperty.set(owdProperty);
+        return owd;
     }
 
-
-    public void setFinResult( String finResult )
-    {
-        this.finResult = finResult;
+    public void setOwd( boolean value ) {
+        this.owd = value;
     }
 
-    /** */
+    public String getFinResult() {
+        return finResult;
+    }
+
+    public void setFinResult( String value ) {
+        this.finResult = value;
+    }
+
+    // JavaBean accessors for the form's FXEntity; each value has one source of truth.
+    public LocalDate getAcceptDate() {
+        return getDate( DateTypeEnum.accept );
+    }
+
+    public void setAcceptDate( LocalDate value ) {
+        setDate( DateTypeEnum.accept, value );
+    }
+
+    public LocalDate getOriginalDate() {
+        return getDate( DateTypeEnum.original_date );
+    }
+
+    public void setOriginalDate( LocalDate value ) {
+        setDate( DateTypeEnum.original_date, value );
+    }
+
+    public LocalDate getOriginalDateEnd() {
+        return getDate( DateTypeEnum.original_date_end );
+    }
+
+    public void setOriginalDateEnd( LocalDate value ) {
+        setDate( DateTypeEnum.original_date_end, value );
+    }
+
+    public BigDecimal getPremium() {
+        return getSum( SumTypeEnum.premium );
+    }
+
+    public void setPremium( BigDecimal value ) {
+        setSum( SumTypeEnum.premium, value );
+    }
+
+    public BigDecimal getAgrSum() {
+        return getSum( SumTypeEnum.agr );
+    }
+
+    public void setAgrSum( BigDecimal value ) {
+        setSum( SumTypeEnum.agr, value );
+    }
+
+    public BigDecimal getMonthlySum() {
+        return getSum( SumTypeEnum.monthly );
+    }
+
+    public void setMonthlySum( BigDecimal value ) {
+        setSum( SumTypeEnum.monthly, value );
+    }
+
+    public BigDecimal getDiscount() {
+        return getCoefficient( CoefficientTypeEnum.discount );
+    }
+
+    public void setDiscount( BigDecimal value ) {
+        setCoefficient( CoefficientTypeEnum.discount, value );
+    }
+
     public boolean isSetPeriod() {
         return getPeriodY() != 0 || getPeriodM() != 0 || getPeriodD() != 0;
     }
@@ -598,11 +596,11 @@ public String toString() {
         if (getAgrId() != null)
             dc.a("NCDAAGRID").set(getAgrId());
 
-        if (initialIdProperty.getValue() != null)
-            dc.e("initial_id").set(initialIdProperty.getValue());
+        if (getInitialId() != null)
+            dc.e("initial_id").set(getInitialId());
 
         if (!S.isNullOrEmpty(getJurNum() ))
-            dc.e("identifier").set(jurNumProperty().getValue());
+            dc.e("identifier").set(getJurNum());
 
         if( !S.isNullOrEmpty(getUuid() ))
             dc.e("uuid").set(getUuid());
@@ -610,16 +608,16 @@ public String toString() {
         if( !S.isNullOrEmpty(getCurrency() ))
             dc.e("currency").set(getCurrency());
 
-        dc.e("CDA_CUS").a("ICUSNUM").set( getCusId() );
+        dc.e("CDA_CUS").a("ICUSNUM").set( getCusId() == null ? 0L : getCusId() );
 
-        dc.e("CDA_MDA").a("IMD2NUM").set( getMdaId() );
+        dc.e("CDA_MDA").a("IMD2NUM").set( getMdaId() == null ? 0L : getMdaId() );
 
         // Портфель, пока сохраняем только ID
-        if (getSaleId() != 0)
+        if (getSaleId() != null && getSaleId() != 0)
             dc.e("CDA_PFL").a("ICDSALEID").set(getSaleId());
 
         // Цель кредитования
-        if (getGoalId() != 0)
+        if (getGoalId() != null && getGoalId() != 0)
             dc.e("CDA_PURPOSE").a("ICDAPURPOSE").set(getGoalId());
 
         if (isSetPeriod()) 
@@ -636,27 +634,27 @@ public String toString() {
                 dc1.e("days").set(getPeriodD());
         }
 
-        if( !S.isNullOrEmpty(noteProperty().get())  )
-            dc.e("cdaNote").cdata( noteProperty().get() );
+        if( !S.isNullOrEmpty(getNote()) )
+            dc.e("cdaNote").cdata( getNote() );
 
 
         dc.e("owd").set( isOwd() );
 
         for (DateTypeEnum e : DateTypeEnum.values())
         {
-            if( dateMap.containsKey(e) && dateMap.get(e).getValue() != null ) {
+            if( dateMap.containsKey(e) && dateMap.get(e) != null ) {
                 IDco d = dc.e("CDA_DATE").append("item");
                 d.a("id").set(e.name());
-                d.set(dateMap.get(e).getValue());
+                d.set(dateMap.get(e));
             }
         }
 
         for( SumTypeEnum e : SumTypeEnum.values() ) {
 
-            if( sumMap.containsKey(e) && sumMap.get(e).getValue() != null ) {
+            if( sumMap.containsKey(e) && sumMap.get(e) != null ) {
                 IDco d = dc.e("CDA_SUM").append("item");
                 d.a("id").set(e.name());
-                d.set(sumMap.get(e).getValue());
+                d.set(sumMap.get(e));
             }
         }
 
@@ -665,10 +663,10 @@ public String toString() {
 
         for( CoefficientTypeEnum e : CoefficientTypeEnum.values() )
         {
-            if( coefficientMap.containsKey(e) && coefficientMap.get(e).getValue() != null ) {
+            if( coefficientMap.containsKey(e) && coefficientMap.get(e) != null ) {
                 IDco d = dc.e("CDA_COEFF").append("item");
                 d.a("id").set(e.name());
-                d.set(coefficientMap.get(e).getValue());
+                d.set(coefficientMap.get(e));
             }
         }
 
@@ -681,68 +679,40 @@ public String toString() {
     }
 
     /** */
-    public static void loadXml( IDco dc, AgrModel agr )
+    public static AgrModel loadXml( IDco dc )
     {
         Objects.requireNonNull(dc, "dc" );
         dc = dc.single("//CDA").orElseThrow(()->new IllegalStateException("Отсутсвует узел 'CDA'"));
 
-        // Разбираем все части до изменения текущей модели.
-        final NavigableMap<Integer, AgrPart> loadedParts = new TreeMap<>();
+        final AgrModel agr = new AgrModel();
+
         dc.select("CDA_PART/item").forEach( x -> {
             final AgrPart part = AgrPart.loadXml( x );
-            if( loadedParts.putIfAbsent( part.partNum(), part ) != null )
+            if( agr.parts.putIfAbsent( part.partNum(), part ) != null )
                 throw new IllegalStateException( "Повторный номер части: " + part.partNum() );
         });
 
         if( dc.hasAttribute("NCDAAGRID") )
             agr.setAgrId( dc.a("NCDAAGRID").value(BigDecimal.class) );
 
-        agr.initialIdProperty.set( dc.getIfPresent("initial_id", BigDecimal.class ) );
-        agr.jurNumProperty.set   ( (String) dc.getIfPresent("identifier" ) );
-        agr.setUuid              ( (String) dc.getIfPresent("uuid" ) );
-        agr.setCurrency          ( (String) dc.getIfPresent("currency" ) );
-        agr.setPurchaseType      ( AgrModel.PurchaseTypeEnum.fromInt( dc.getIfPresent("purchase_type",  Integer.class ) ) );
+        agr.setInitialId( dc.getIfPresent("initial_id", BigDecimal.class ) );
+        agr.setJurNum( (String) dc.getIfPresent("identifier") );
+        agr.setUuid( (String) dc.getIfPresent("uuid") );
+        agr.setCurrency( (String) dc.getIfPresent("currency") );
 
-        dc.single("CDA_CUS/@ICUSNUM").map(new Function<IDco, Object>() {
-            @Override
-            public Object apply(IDco x) {
-                agr.setCusId(x.value(Long.class));
-                return 0L;
-            }
-        });
-        dc.single("CDA_MDA/@IMD2NUM").map(new Function<IDco, Object>() {
-            @Override
-            public Object apply(IDco x) {
-                agr.setMdaId(x.value(Long.class));
-                return 0L;
-            }
-        });
-        dc.single("CDA_PFL/@ICDSALEID").map(new Function<IDco, Object>() {
-            @Override
-            public Object apply(IDco x) {
-                agr.setSaleId(x.value(Long.class));
-                return 0L;
-            }
-        });
-        dc.single("CDA_PFL/@ICDSALEID").map((Function<IDco, Object>) x -> {
-            agr.setSaleId(x.value(Long.class));
-            return 0L;
-        });
+        final Integer purchaseType = dc.getIfPresent("purchase_type", Integer.class);
+        agr.setPurchaseType( purchaseType == null ? null : PurchaseTypeEnum.fromInt( purchaseType ) );
 
-        dc.single("CDA_PURPOSE/@ICDAPURPOSE").map((Function<IDco, Object>) x -> {
-            agr.setGoalId(x.value(Long.class));
-            return 0L;
-        });
+        dc.single("CDA_CUS/@ICUSNUM").ifPresent( x -> agr.setCusId( x.value(Long.class) ) );
+        dc.single("CDA_MDA/@IMD2NUM").ifPresent( x -> agr.setMdaId( x.value(Long.class) ) );
+        dc.single("CDA_PFL/@ICDSALEID").ifPresent( x -> agr.setSaleId( x.value(Long.class) ) );
+        dc.single("CDA_PURPOSE/@ICDAPURPOSE").ifPresent( x -> agr.setGoalId( x.value(Long.class) ) );
 
-        dc.select("//CDA_PERIOD/*", new Function<IDco, Object>() {
-            @Override
-            public Object apply(IDco x) {
-                switch ( x.getName() ) {
-                    case "years" : agr.setPeriodY(x.value(Integer.class)); break;
-                    case "months": agr.setPeriodM(x.value(Integer.class)); break;
-                    case "days"  : agr.setPeriodD(x.value(Integer.class)); break;
-                }
-                return null;
+        dc.select("CDA_PERIOD/*").forEach( x -> {
+            switch( x.getName() ) {
+                case "years":  agr.setPeriodY( x.value(Integer.class) ); break;
+                case "months": agr.setPeriodM( x.value(Integer.class) ); break;
+                case "days":   agr.setPeriodD( x.value(Integer.class) ); break;
             }
         });
         agr.setNote( (String) dc.getIfPresent("cdaNote" ) );
@@ -753,7 +723,7 @@ public String toString() {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    agr.date( AgrModel.DateTypeEnum.valueOf(id)).set( x.value(LocalDate.class) );
+                    agr.setDate( AgrModel.DateTypeEnum.valueOf(id), x.value(LocalDate.class) );
                 }
                 else
                     System.out.println("Отсутствует атрибут 'id' в элементе CDA_DATE/item");
@@ -765,7 +735,7 @@ public String toString() {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    agr.sum( AgrModel.SumTypeEnum.valueOf(id)).set( x.value(BigDecimal.class) );
+                    agr.setSum( AgrModel.SumTypeEnum.valueOf(id), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутствует атрибут 'id' в элементе CDA_SUM/item");
@@ -777,15 +747,14 @@ public String toString() {
                     if( x.hasAttribute("id") )
                     {
                         String id = x.a("id").get().toString();
-                        agr.coefficient( AgrModel.CoefficientTypeEnum.valueOf(id)).set( x.value(BigDecimal.class) );
+                        agr.setCoefficient( AgrModel.CoefficientTypeEnum.valueOf(id), x.value(BigDecimal.class) );
                     }
                     else
                         System.out.println("Отсутствует атрибут 'id' в элементе CDA_COEFF/item");
                 }
         );
 
-        agr.parts.clear();
-        agr.parts.putAll( loadedParts );
+        return agr;
     }
 
 }
