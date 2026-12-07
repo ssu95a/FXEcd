@@ -390,25 +390,6 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
         return false;
     }
 
-    /** */
-    private boolean loadOutcomeUnknown;
-
-    @Override
-    protected boolean onOK() {
-        if (loadOutcomeUnknown) {
-            Alerts.info(getViewContext(), "Загрузка договоров", "Результат неизвестен", "Не повторяйте загрузку до проверки БД.");
-            return false;
-        }
-
-        getParameters( getDataObject() );
-
-        progressBar.setProgress(-1);
-
-        final JInvParallelAction a = new JInvParallelAction( this::onStart, this );
-        a.handle();
-
-        return false;
-    }
 
     /*
     public void getFinResParameters( IDco dco ) {
