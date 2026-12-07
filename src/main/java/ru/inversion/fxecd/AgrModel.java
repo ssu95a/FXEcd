@@ -422,11 +422,11 @@ public class AgrModel {
         this.periodD = value;
     }
 
-    public boolean isOwd() {
+    public Boolean isOwd() {
         return owd;
     }
 
-    public void setOwd( boolean value ) {
+    public void setOwd( Boolean value ) {
         this.owd = value;
     }
 
