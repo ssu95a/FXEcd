@@ -10,6 +10,7 @@ import ru.inversion.utils.dco.IDco;
 
 import java.io.PrintWriter;
 import java.sql.SQLException;
+import java.util.Iterator;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -43,7 +44,30 @@ public class LoadHandler {
     /** */
     private void load( ) throws Exception
     {
-        final Iterable<IDco> dataIter = loadContext.provider().getIterator( loadContext, parameters );
+        final Iterable<IDco> data = loadContext.provider().getIterator( loadContext, parameters );
+        withIterator(data, this::load);
+    }
+
+    @FunctionalInterface
+    interface IteratorAction {
+        void run(Iterator<IDco> iterator) throws Exception;
+    }
+
+    /** The returned traversal belongs to this load, not the provider instance. */
+    static void withIterator(Iterable<IDco> data, IteratorAction action) throws Exception {
+        try (AutoCloseable source = closeable(data)) {
+            final Iterator<IDco> iterator = data.iterator();
+            try (AutoCloseable cursor = iterator == data ? null : closeable(iterator)) {
+                action.run(iterator);
+            }
+        }
+    }
+
+    private static AutoCloseable closeable(Object value) {
+        return value instanceof AutoCloseable ? (AutoCloseable) value : null;
+    }
+
+    private void load(Iterator<IDco> dataIter) throws Exception {
         final PrintWriter logWriter   = loadContext.log( );
 
         boolean isCreateEcdXml = parameters.e("create_ecd_xml").getOrDefault(0) == 1;
@@ -54,8 +78,9 @@ public class LoadHandler {
         //Подставлять внешний ID как текущий
         boolean isUsedExtId = parameters.e("use_ext_id").getOrDefault( Boolean.class, Boolean.FALSE );
 
-        for( IDco x : dataIter )
+        while( dataIter.hasNext() )
         {
+            final IDco x = dataIter.next();
             final String s_num = x.single( "identifier", IDco::<String>value ).orElse(null);
 
             listener.accept( s_num );

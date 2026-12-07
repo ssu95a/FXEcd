@@ -17,6 +17,7 @@ import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.events.XMLEvent;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -72,7 +73,12 @@ public class CdaProvider implements IEcdProvider {
     /** */
     @Override
     public Iterable<IDco> getIterator( LoadContext context, IDco properties ) {
-        return new CDAProviderHelper( context.parameters().getAgrFile() );
+        final Path file = context.parameters().getAgrFile();
+        try {
+            return new CDAProviderHelper(XMLInputFactory.newInstance(), Files.newInputStream(file));
+        } catch (IOException | RuntimeException ex) {
+            throw new IllegalStateException("Ошибка при открытии файла " + file, ex);
+        }
     }
 
     /** */
@@ -136,7 +142,7 @@ public class CdaProvider implements IEcdProvider {
     }
 
     /** */
-    private static class CDAProviderHelper implements Iterator<IDco>, Iterable<IDco>, AutoCloseable {
+    static final class CDAProviderHelper implements Iterator<IDco>, Iterable<IDco>, AutoCloseable {
 
         final private InputStream inputStream;
         final private XMLEventReader xmlReader;
@@ -145,57 +151,60 @@ public class CdaProvider implements IEcdProvider {
 
         private boolean eof = false;
 
-        public CDAProviderHelper( Path file)  {
-
-            final XMLInputFactory factory = XMLInputFactory.newInstance();
+        CDAProviderHelper(XMLInputFactory factory, InputStream inputStream) {
+            this.inputStream = inputStream;
+            try {
+                xmlReader = factory.createXMLEventReader(inputStream);
+            } catch (XMLStreamException | RuntimeException | Error ex) {
+                try {
+                    inputStream.close();
+                } catch (IOException | RuntimeException | Error closeEx) {
+                    if (closeEx != ex)
+                        ex.addSuppressed(closeEx);
+                }
+                if (ex instanceof Error)
+                    throw (Error) ex;
+                throw new IllegalStateException("Ошибка создания XML reader", ex);
+            }
 
             try {
-
-                inputStream = Files.newInputStream( file );
-                //xmlReader = factory.createXMLEventReader( new InputStreamReader(inputStream, "utf-8"));
-                xmlReader   = factory.createXMLEventReader( inputStream );
-
                 moveXmlReaderToBegin();
-
-            } catch (Throwable ex) {
-                throw new RuntimeException("Ошибка при открытии файла " + file, ex);
+            } catch (XMLStreamException | RuntimeException | Error ex) {
+                closeOnFailure(ex);
+                if (ex instanceof Error)
+                    throw (Error) ex;
+                throw new IllegalStateException("Ошибка поиска начала XML договора", ex);
             }
         }
 
         /** Переводит reader на начало чтение данных о договоре */
-        private void moveXmlReaderToBegin() throws Exception {
+        private void moveXmlReaderToBegin() throws XMLStreamException {
 
-            try {
+            XMLEvent event = null;
 
-                XMLEvent event = null;
-
-                while( xmlReader.hasNext() ) {
-                    event = xmlReader.nextEvent();
-                    if (event.isStartElement() && event.asStartElement().getName().getLocalPart().equals("XXI_DATA_PACK")) {
-                        break;
-                    }
+            while( xmlReader.hasNext() ) {
+                event = xmlReader.nextEvent();
+                if (event.isStartElement() && event.asStartElement().getName().getLocalPart().equals("XXI_DATA_PACK")) {
+                    break;
                 }
-
-                if( !xmlReader.hasNext() )
-                    throw new IllegalStateException("Файл не является файлом с XML данными кредитного договора.(В файле отсутствует секция <XXI_DATA_PACK>...)");
-
-                while( xmlReader.hasNext() )
-                {
-                    event = xmlReader.peek();
-
-                    if (event.isStartElement() && event.asStartElement().getName().getLocalPart().equals("CDA")) {
-                        return;
-                    }
-
-                    xmlReader.nextEvent();
-                }
-
-                throw new IllegalStateException("Файл не является файлом с XML данными кредитного договора.(В файле отсутствует секция <CDA>...)");
-
-            } catch (Throwable ex) {
-                eofOn();
-                throw ex;
             }
+
+            if( !xmlReader.hasNext() )
+                throw new IllegalStateException("Файл не является файлом с XML данными кредитного договора.(В файле отсутствует секция <XXI_DATA_PACK>...)");
+
+            while( xmlReader.hasNext() )
+            {
+                event = xmlReader.peek();
+
+                if (event.isStartElement() && event.asStartElement().getName().getLocalPart().equals("CDA")) {
+                    return;
+                }
+
+                xmlReader.nextEvent();
+            }
+
+            throw new IllegalStateException("Файл не является файлом с XML данными кредитного договора.(В файле отсутствует секция <CDA>...)");
+
         }
 
         /** */
@@ -205,17 +214,32 @@ public class CdaProvider implements IEcdProvider {
 
         /** */
         private void eofOn() {
-            eof = true;
             close();
         }
 
-        /** */
-        public void close() {
+        private void closeOnFailure(Throwable failure) {
             try {
-                  xmlReader.close();
-                inputStream.close();
-            } catch (Throwable ex) {
-                logger.error("error on close CDAProviderHelper", ex);
+                close();
+            } catch (RuntimeException | Error closeEx) {
+                if (closeEx != failure)
+                    failure.addSuppressed(closeEx);
+            }
+        }
+
+        /** */
+        @Override
+        public void close() {
+            if (eof)
+                return;
+            eof = true;
+            current = null;
+
+            // Close the reader first, then the stream, even if reader.close() fails.
+            try (InputStream stream = inputStream;
+                 AutoCloseable reader = xmlReader::close) {
+                // Both resources are released by try-with-resources.
+            } catch (Exception ex) {
+                throw new IllegalStateException("Ошибка закрытия XML договора", ex);
             }
         }
 
@@ -232,10 +256,15 @@ public class CdaProvider implements IEcdProvider {
             if( isEOF() )
                 return false;
 
-            while( current == null && !isEOF() )
-                   current = getNextAgrXMLString();
+            try {
+                while( current == null && !isEOF() )
+                    current = getNextAgrXMLString();
 
-            return current != null;
+                return current != null;
+            } catch (RuntimeException | Error ex) {
+                closeOnFailure(ex);
+                throw ex;
+            }
         }
 
         /** */
