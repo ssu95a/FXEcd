@@ -2,6 +2,7 @@ package ru.inversion.fxecd.load;
 
 import javafx.beans.property.*;
 import ru.inversion.fx.form.property.JInvLongProperty;
+import ru.inversion.fxecd.AgrModel;
 import ru.inversion.utils.converter.TypeConverter;
 import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
@@ -14,6 +15,9 @@ import java.util.Arrays;
 
 @Entity
 public class LoadParameters {
+
+    // AgrModel mode
+    private AgrModel agr;
 
     /** */
     final private ObjectProperty< Path > agrFileProperty = new SimpleObjectProperty<>( this, "agrFile" );
@@ -34,8 +38,9 @@ public class LoadParameters {
     final private BooleanProperty ignoreJurDublProperty = new SimpleBooleanProperty( this, "ignoreJurDubl" );
 
     /** */
-    final private ObjectProperty< LocalDate > dateBuyProperty = new SimpleObjectProperty<>( this, "dateBuy" );
+    final private ObjectProperty<LocalDate> dateBuyProperty = new SimpleObjectProperty<>( this, "dateBuy" );
 
+    /** */
     private Property<?>[] asArray()
     {
         return new Property[] {
@@ -43,12 +48,20 @@ public class LoadParameters {
         };
     }
 
-    private String finResParameters;
-    public String getFinResParameters() {
-        return finResParameters;
+    private String finResultParameters;
+    public String getFinResultParameters() {
+        return finResultParameters;
     }
-    public void setFinResParameters( String finResParameters ) {
-        this.finResParameters = finResParameters;
+    public void setFinResultParameters(String finResultParameters) {
+        this.finResultParameters = finResultParameters;
+    }
+
+    /** */
+    public AgrModel getAgr() {
+        return agr;
+    }
+    public void setAgr(AgrModel agr) {
+        this.agr = agr;
     }
 
     /** */
@@ -131,7 +144,7 @@ public class LoadParameters {
     }
 
     /** */
-    public void getValues( IDco parameters )
+    public void initValues(IDco parameters )
     {
         final LocalDate dateBuy = getDateBuy();
         if( dateBuy !=null )
@@ -152,7 +165,7 @@ public class LoadParameters {
 
         item = dc1.append("parameter");
         item.a("name").set("fin_res_sum");
-        item.set( getFinResParameters() );
+        item.set( getFinResultParameters() );
 
 //        if( paneActionParams != null) {
 //            ((ActionParametersPane) paneActionParams).getParameters( parameters );

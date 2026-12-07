@@ -32,7 +32,7 @@ import ru.inversion.db.entity.ProxyFor;
               "       LEFT JOIN cau au\n" +
               "            ON au.icauid = mda.imdapurpose\n" +
               "       WHERE ( to_number(:IMD1NUM) is null OR md2.imd2numsys = to_number(:IMD1NUM))\n" +
-              "            AND md2.imd2num IN (SELECT m.igrpmak FROM cd_grm m JOIN v_cd_usr u ON u.igrpnum = m.igrpnum WHERE u.cusrlogname = CURRENT_USER)")
+              "            AND md2.imd2num IN (SELECT m.igrpmak FROM cd_grm m JOIN v_cd_usr u ON u.igrpnum = m.igrpnum WHERE u.cusrlogname = USER)")
 public class PMd2 implements Serializable
 {
     private static final long serialVersionUID = 13_11_2026_01_33_19l;

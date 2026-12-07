@@ -1,8 +1,14 @@
 package ru.inversion.fxecd.load;
 
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import ru.inversion.fx.form.Alerts;
+import ru.inversion.fxecd.ECDBundles;
 import ru.inversion.fxecd.provider.IEcdProvider;
 import ru.inversion.tc.TaskContext;
 import ru.inversion.utils.S;
+import ru.inversion.utils.dco.Dco;
+import ru.inversion.utils.dco.IDco;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -10,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.function.Consumer;
 
 /** */
 public class LoadContext implements AutoCloseable {
@@ -42,9 +49,12 @@ public class LoadContext implements AutoCloseable {
 
     /** */
     public LoadContext( TaskContext tc, LoadParameters parameters, IEcdProvider provider ) {
+
         this.taskContext = tc == null ? new TaskContext() : tc;
         this.ownsTc      = tc == null;
+
         this.parameters  = parameters;
+
         this.provider    = provider;
 
         initLogProtocol( );

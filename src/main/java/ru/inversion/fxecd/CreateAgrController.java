@@ -13,11 +13,7 @@ import org.controlsfx.control.IndexedCheckModel;
 import org.controlsfx.control.PropertySheet;
 import ru.inversion.bicomp.util.RootWindowUtil;
 import ru.inversion.dataset.ParametersByName;
-import ru.inversion.fx.form.ActionFactory;
-import ru.inversion.fx.form.Alerts;
-import ru.inversion.fx.form.FileChooserDialog;
-import ru.inversion.fx.form.FXEntity;
-import ru.inversion.fx.form.JInvFXFormController;
+import ru.inversion.fx.form.*;
 import ru.inversion.fx.form.controls.*;
 import ru.inversion.fx.form.controls.sheet.JInvPropertySheet;
 import ru.inversion.fx.form.lov.JInvEntityLov;
@@ -25,6 +21,10 @@ import ru.inversion.fxcdsale.CDSaleApp;
 import ru.inversion.fxcdsale.PCDSale;
 import ru.inversion.fxcdsale.SaleTypeEnum;
 import ru.inversion.fxcus.cuslov.PCusLOV;
+import ru.inversion.fxecd.load.LoadContext;
+import ru.inversion.fxecd.load.LoadHandler;
+import ru.inversion.fxecd.load.LoadParameters;
+import ru.inversion.fxecd.provider.agr.AgrProvider;
 import ru.inversion.utils.S;
 import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
@@ -106,16 +106,6 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     JInvButton saveXmlButton;
     @FXML
     JInvButton loadXmlButton;
-    @FXML
-    JInvButton okButton;
-    @FXML
-    JInvButton cancelButton;
-
-    @FXML
-    JInvTextField uuidField;
-
-    @FXML
-    JInvTextField agrJurField;
 
     @FXML
     CheckListView finResultCheckList;
@@ -129,9 +119,6 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     JInvButton btChoosePfl;
     @FXML
     JInvButton btClearPfl;
-
-    // Local edit buffer, deliberately not the controller's DAO-managed FXEntity.
-    private FXEntity<AgrModel> formEntity;
 
     @FXML
     JInvTabPane partsTabPane;
@@ -161,6 +148,11 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     @Override
     public AgrModel configureDataObject() {
         return new AgrModel();
+    }
+
+    @Override
+    protected IFXEntity createFXEntity() throws Exception {
+        return new FXEntity<>( getDataObject() );
     }
 
     /** */
@@ -321,11 +313,12 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
         FileChooserDialog fcd = new FileChooserDialog("agrmodel.xml");
         File f = fcd.addFilter("XML файлы", "*.xml").title("Выбор файла для сохранения данных").showSaveDialog(getViewContext().getWindow());
-        if( f != null ) {
-
-            getData();
+        if( f != null )
+        {
+            getFXEntity().commit();
 
             IDco dc = new Dco("XXI_DATA_PARK");
+
             getDataObject().saveXml(dc);
             dc.saveXml(f);
         }
@@ -342,8 +335,10 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
             if (f != null) {
                 final IDco dc = Dco.parseXml(f);
                 final AgrModel loaded = AgrModel.loadXml( dc );
+
                 setDataObject( loaded );
-                formEntity.resetBaseEntity( loaded );
+
+                getFXEntity().resetBaseEntity( loaded );
                 refreshPartsPane();
             }
         }
@@ -353,13 +348,13 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     }
 
     private <V> void bind( String name, Property<V> editorProperty ) {
-        editorProperty.bindBidirectional( formEntity.<V>getProperty( name ) );
+        editorProperty.bindBidirectional( getFXEntity().<V>getProperty( name ) );
     }
 
     @Override
     protected void bindControls() throws Exception {
 
-        formEntity = new FXEntity<>( getDataObject() );
+        super.bindControls();
 
         bind( "acceptDate", acceptDateCalendar.valueProperty() );
         bind( "originalDate", firstBgnCalendar.valueProperty() );
@@ -369,17 +364,7 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         bind( "agrSum", agrSumField.valueProperty() );
         bind( "monthlySum", monthlySumField.valueProperty() );
         bind( "discount", discountField.valueProperty() );
-
-        bind( "agrId", agrNumField.valueProperty() );
-        bind( "mdaId", md2IdField.valueProperty() );
-        bind( "cusId", cusIdField.valueProperty() );
-        bind( "goalId", goalIdField.valueProperty() );
-        bind( "jurNum", agrJurField.textProperty() );
-        bind( "currency", curField.curValueProperty() );
-        bind( "uuid", uuidField.textProperty() );
-        bind( "purchaseType", purchaseChoiceBox.valueProperty() );
-        bind( "note", noteArea.textProperty() );
-    }
+   }
 
     /** */
     @Override
@@ -444,22 +429,61 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     }
 
     /** */
-    private void getData()
+    private String getFinResult( )
     {
-        formEntity.commit();
         final IndexedCheckModel<String> checkModel = finResultCheckList.getCheckModel();
         final StringBuilder sb = new StringBuilder(g_finResList.length);
         for( int i = 0; i < g_finResList.length; i++ )
             sb.append( checkModel.isChecked(i) ? '1' : '0' );
 
-        getDataObject().setFinResult(sb.toString());
-
+        return sb.toString();
     }
 
     @Override
     protected boolean onOK() {
-        getData();
-        return super.onOK();
+        getFXEntity().commit();
+        return load();
     }
+
+
+    /** */
+    private boolean load( )
+    {
+        IDco dco = new Dco("X");
+
+        LoadParameters lp = new LoadParameters();
+        lp.setFinResultParameters( getFinResult() );
+        lp.setAgr( getDataObject() );
+        lp.setDateBuy( acceptDateCalendar.getValue() );
+        lp.setPflId  ( dataObject.getSaleId() );
+
+        try( LoadContext lc = new LoadContext( getTaskContext(), lp, new AgrProvider() ) )
+        {
+
+            LoadHandler.load( lc, dco.e("XXI_DATAPACK"), s -> { });
+
+            final String summarizeInfo = lc.makeSummarizeInfo();
+
+            Platform.runLater ( ()->
+                    {
+                        Alerts.info(
+                                getViewContext(),
+                                ECDBundles.ecdBundle().getString("ECM_IMPORT_PANE_TITLE"),
+                                "Результаты загрузки",
+                                summarizeInfo
+                        );
+                    }
+            );
+
+            return true;
+
+        } catch( Throwable th ) {
+            handleException(th);
+        }
+
+        return false;
+    }
+
+
 }
 

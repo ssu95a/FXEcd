@@ -12,60 +12,6 @@ import java.util.*;
 /** */
 public class AgrModel {
 
-/*
-
-
-    private static String[] titles = null;
-
-    public int toInt() {
-        return this.type;
-    }
-
-    public long toLong() {
-        return (long)toInt();
-    }
-
-    public static BnkTypeEnum of( Long l ) {
-        if( l == null )
-            return null;
-        return of( l.intValue() );
-    }
-    public static BnkTypeEnum of( Integer l ) {
-
-        if( l == null || l == 0 )
-            return null;
-
-        switch(l) {
-            case 417: return PC;
-            case 418: return EXT_BANK;
-            case 501: return BRANCH;
-            case 502: return DEPT;
-            case 556: return EXT_PC;
-            case 558: return EXT_SWIFT_BANK;
-        }
-
-        throw new NoSuchElementException( "Bad int value " + l + " for " + BnkTypeEnum.class.getName() );
-    }
-
- Override
-public String toString() {
-
-    if( titles == null ) {
-
-        final ResourceBundle bundle = GOBundles.getBundle("go_cat");
-        final BnkTypeEnum[] enumConstants = BnkTypeEnum.class.getEnumConstants();
-
-        titles = new String[enumConstants.length];
-        for( int i = 0; i < enumConstants.length; i++ )
-            titles[i] = bundle.getString( Integer.toString( enumConstants[i].type ) );
-
-    }
-
-    return titles[this.ordinal()];
-}
-
-*/
-
     /** */
     public enum CreateMode {
         /* Новый */
@@ -168,7 +114,7 @@ public String toString() {
 
             titles = new String[values().length];
             for( SumTypeEnum e : values()) {
-                titles[e.ordinal()] = ECDBundles.ecdBundle().getString( e.name() );
+                titles[e.ordinal()] = bundle.getString( e.name() );
             }
         }
         public int toInt() { return this.ordinal() + 1; }
@@ -231,7 +177,7 @@ public String toString() {
 
             titles = new String[values().length];
             for ( CoefficientTypeEnum e : values()) {
-                titles[e.ordinal()] = ECDBundles.ecdBundle().getString( e.name() );
+                titles[e.ordinal()] = bundle.getString( e.name() );
             }
         }
         @Override
@@ -259,7 +205,7 @@ public String toString() {
 
             titles = new String[values().length];
             for ( OverdueTypeEnum e : values()) {
-                titles[e.ordinal()] = ECDBundles.ecdBundle().getString( e.name() );
+                titles[e.ordinal()] = bundle.getString( e.name() );
             }
         }
         @Override
@@ -285,7 +231,7 @@ public String toString() {
 
             titles = new String[values().length];
             for ( PenaltyTypeEnum e : values()) {
-                titles[e.ordinal()] = ECDBundles.ecdBundle().getString( e.name() );
+                titles[e.ordinal()] = bundle.getString( e.name() );
             }
         }
         @Override
@@ -308,7 +254,7 @@ public String toString() {
 
             titles = new String[values().length];
             for( RateTypeEnum e : values() ) {
-                titles[e.ordinal()] = ECDBundles.ecdBundle().getString( e.name() );
+                titles[e.ordinal()] = bundle.getString( e.name() );
             }
         }
         @Override
@@ -320,25 +266,27 @@ public String toString() {
 
     private BigDecimal agrId;
     private BigDecimal initialId;
-    private Long mdaId = 0L;
+    private Long mdaId;
     private String currency;
     private CreateMode createMode = CreateMode.NEW;
     private PurchaseTypeEnum purchaseType;
-    private Long cusId = 0L;
+    private Long cusId;
     private String jurNum;
     private String uuid;
     private String note;
-    private Long saleId = 0L;
-    private Long goalId = 0L;
-    private int periodY;
-    private int periodM;
-    private int periodD;
-    private boolean owd;
+    private Long saleId;
+    private Long goalId;
+    private Integer periodY;
+    private Integer periodM;
+    private Integer periodD;
+    private Boolean owd = Boolean.FALSE;
     private String finResult;
 
     private final Map<DateTypeEnum, LocalDate> dateMap = new EnumMap<>( DateTypeEnum.class );
     private final Map<SumTypeEnum, BigDecimal> sumMap = new EnumMap<>( SumTypeEnum.class );
     private final Map<CoefficientTypeEnum, BigDecimal> coefficientMap = new EnumMap<>( CoefficientTypeEnum.class );
+
+    private final NavigableMap<Integer, AgrPart> parts = new TreeMap<>();
 
     static <K, V> void putValue( Map<K, V> map, K key, V value ) {
         Objects.requireNonNull( key, "key" );
@@ -351,7 +299,6 @@ public String toString() {
     public LocalDate getDate( DateTypeEnum type ) {
         return dateMap.get( type );
     }
-
     public void setDate( DateTypeEnum type, LocalDate value ) {
         putValue( dateMap, type, value );
     }
@@ -359,7 +306,6 @@ public String toString() {
     public BigDecimal getSum( SumTypeEnum type ) {
         return sumMap.get( type );
     }
-
     public void setSum( SumTypeEnum type, BigDecimal value ) {
         putValue( sumMap, type, value );
     }
@@ -367,7 +313,6 @@ public String toString() {
     public BigDecimal getCoefficient( CoefficientTypeEnum type ) {
         return coefficientMap.get( type );
     }
-
     public void setCoefficient( CoefficientTypeEnum type, BigDecimal value ) {
         putValue( coefficientMap, type, value );
     }
@@ -375,7 +320,6 @@ public String toString() {
     public BigDecimal getAgrId() {
         return agrId;
     }
-
     public void setAgrId( BigDecimal value ) {
         this.agrId = value;
     }
@@ -383,7 +327,6 @@ public String toString() {
     public BigDecimal getInitialId() {
         return initialId;
     }
-
     public void setInitialId( BigDecimal value ) {
         this.initialId = value;
     }
@@ -391,7 +334,6 @@ public String toString() {
     public Long getMdaId() {
         return mdaId;
     }
-
     public void setMdaId( Long value ) {
         this.mdaId = value;
     }
@@ -399,7 +341,6 @@ public String toString() {
     public String getCurrency() {
         return currency;
     }
-
     public void setCurrency( String value ) {
         this.currency = value;
     }
@@ -407,7 +348,6 @@ public String toString() {
     public CreateMode getCreateMode() {
         return createMode;
     }
-
     public void setCreateMode( CreateMode value ) {
         this.createMode = value;
     }
@@ -415,7 +355,6 @@ public String toString() {
     public PurchaseTypeEnum getPurchaseType() {
         return purchaseType;
     }
-
     public void setPurchaseType( PurchaseTypeEnum value ) {
         this.purchaseType = value;
     }
@@ -423,7 +362,6 @@ public String toString() {
     public Long getCusId() {
         return cusId;
     }
-
     public void setCusId( Long value ) {
         this.cusId = value;
     }
@@ -431,7 +369,6 @@ public String toString() {
     public String getJurNum() {
         return jurNum;
     }
-
     public void setJurNum( String value ) {
         this.jurNum = value;
     }
@@ -439,7 +376,6 @@ public String toString() {
     public String getUuid() {
         return uuid;
     }
-
     public void setUuid( String value ) {
         this.uuid = value;
     }
@@ -447,7 +383,6 @@ public String toString() {
     public String getNote() {
         return note;
     }
-
     public void setNote( String value ) {
         this.note = value;
     }
@@ -455,7 +390,6 @@ public String toString() {
     public Long getSaleId() {
         return saleId;
     }
-
     public void setSaleId( Long value ) {
         this.saleId = value;
     }
@@ -463,32 +397,28 @@ public String toString() {
     public Long getGoalId() {
         return goalId;
     }
-
     public void setGoalId( Long value ) {
         this.goalId = value;
     }
 
-    public int getPeriodY() {
+    public Integer getPeriodY() {
         return periodY;
     }
-
-    public void setPeriodY( int value ) {
+    public void setPeriodY( Integer value ) {
         this.periodY = value;
     }
 
-    public int getPeriodM() {
+    public Integer getPeriodM() {
         return periodM;
     }
-
-    public void setPeriodM( int value ) {
+    public void setPeriodM( Integer value ) {
         this.periodM = value;
     }
 
-    public int getPeriodD() {
+    public Integer getPeriodD() {
         return periodD;
     }
-
-    public void setPeriodD( int value ) {
+    public void setPeriodD( Integer value ) {
         this.periodD = value;
     }
 
@@ -508,11 +438,9 @@ public String toString() {
         this.finResult = value;
     }
 
-    // JavaBean accessors for the form's FXEntity; each value has one source of truth.
     public LocalDate getAcceptDate() {
         return getDate( DateTypeEnum.accept );
     }
-
     public void setAcceptDate( LocalDate value ) {
         setDate( DateTypeEnum.accept, value );
     }
@@ -520,7 +448,6 @@ public String toString() {
     public LocalDate getOriginalDate() {
         return getDate( DateTypeEnum.original_date );
     }
-
     public void setOriginalDate( LocalDate value ) {
         setDate( DateTypeEnum.original_date, value );
     }
@@ -528,7 +455,6 @@ public String toString() {
     public LocalDate getOriginalDateEnd() {
         return getDate( DateTypeEnum.original_date_end );
     }
-
     public void setOriginalDateEnd( LocalDate value ) {
         setDate( DateTypeEnum.original_date_end, value );
     }
@@ -536,7 +462,6 @@ public String toString() {
     public BigDecimal getPremium() {
         return getSum( SumTypeEnum.premium );
     }
-
     public void setPremium( BigDecimal value ) {
         setSum( SumTypeEnum.premium, value );
     }
@@ -544,7 +469,6 @@ public String toString() {
     public BigDecimal getAgrSum() {
         return getSum( SumTypeEnum.agr );
     }
-
     public void setAgrSum( BigDecimal value ) {
         setSum( SumTypeEnum.agr, value );
     }
@@ -552,7 +476,6 @@ public String toString() {
     public BigDecimal getMonthlySum() {
         return getSum( SumTypeEnum.monthly );
     }
-
     public void setMonthlySum( BigDecimal value ) {
         setSum( SumTypeEnum.monthly, value );
     }
@@ -560,16 +483,16 @@ public String toString() {
     public BigDecimal getDiscount() {
         return getCoefficient( CoefficientTypeEnum.discount );
     }
-
     public void setDiscount( BigDecimal value ) {
         setCoefficient( CoefficientTypeEnum.discount, value );
     }
 
     public boolean isSetPeriod() {
-        return getPeriodY() != 0 || getPeriodM() != 0 || getPeriodD() != 0;
+        return ( getPeriodY() != null && getPeriodY() > 0 )
+            || ( getPeriodM() != null && getPeriodM() > 0 )
+            || ( getPeriodD() != null && getPeriodD() > 0 );
     }
 
-    private final NavigableMap<Integer, AgrPart> parts = new TreeMap<>();
 
     public Collection<AgrPart> getParts() {
         return Collections.unmodifiableCollection( parts.values() );
@@ -580,8 +503,7 @@ public String toString() {
     }
 
     public boolean removePart( AgrPart part ) {
-        return part != null && parts.size() > 1
-                && parts.remove( part.partNum(), part );
+        return part != null && parts.size() > 1 && parts.remove( part.partNum(), part );
     }
 
     /** */
@@ -625,17 +547,17 @@ public String toString() {
         if (getGoalId() != null && getGoalId() != 0)
             dc.e("CDA_PURPOSE").a("ICDAPURPOSE").set(getGoalId());
 
-        if (isSetPeriod()) 
+        if( isSetPeriod() )
         {
             IDco dc1 = dc.e("CDA_PERIOD");
 
-            if (getPeriodY() != 0)
+            if( getPeriodY() != null && getPeriodY() > 0)
                 dc1.e("years").set(getPeriodY());
 
-            if (getPeriodM() != 0)
+            if( getPeriodM() != null && getPeriodM() > 0)
                 dc1.e("months").set(getPeriodM());
 
-            if (getPeriodD() != 0)
+            if( getPeriodD() != null && getPeriodD() > 0)
                 dc1.e("days").set(getPeriodD());
         }
 

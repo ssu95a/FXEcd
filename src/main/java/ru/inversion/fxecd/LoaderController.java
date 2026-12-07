@@ -28,7 +28,6 @@ import ru.inversion.fx.form.lov.JInvDirectoryChooserLov;
 import ru.inversion.fx.form.lov.JInvFileChooserLov;
 
 
-import ru.inversion.tc.TaskContext;
 import ru.inversion.utils.S;
 import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
@@ -286,7 +285,7 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
         for( int i = 0; i < g_finResList.length; i++ )
             sb.append( checkModel.isChecked(i) ? '1' : '0' );
 
-        lp.setFinResParameters( sb.toString() );
+        lp.setFinResultParameters( sb.toString() );
 
 //        if( getDataObject().getPflId() != null )
 //            lp. .e("sale_id").set( getDataObject().getPflId() );
@@ -297,7 +296,7 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
     private void onStart( ActionEvent e ) {
 
         IDco dco = new Dco("X");
-        getDataObject().getValues( dco );
+        getDataObject().initValues( dco );
 
         try( LoadContext lc = new LoadContext( getTaskContext(), getDataObject(), cbFormat.getValue() ) ) {
 
