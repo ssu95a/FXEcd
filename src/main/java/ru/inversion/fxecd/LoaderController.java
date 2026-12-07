@@ -19,6 +19,7 @@ import ru.inversion.fxcdsale.SaleTypeEnum;
 import ru.inversion.fxecd.load.LoadContext;
 import ru.inversion.fxecd.load.LoadHandler;
 import ru.inversion.fxecd.load.LoadParameters;
+import ru.inversion.fxecd.load.LoadResult;
 import ru.inversion.fxecd.provider.EcdProviderFactory;
 import ru.inversion.fxecd.provider.IEcdProvider;
 import ru.inversion.fx.form.*;
@@ -300,17 +301,15 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
 
         try( LoadContext lc = new LoadContext( getTaskContext(), getDataObject(), cbFormat.getValue() ) ) {
 
-             LoadHandler.load( lc, dco.e("XXI_DATAPACK"), new Consumer< String >() {
-                 @Override
-                 public void accept( String s ) {
-                     edCurrentAgrNum.setText(s);
-                 }
-             });
+            final LoadResult result = LoadHandler.loadResult(lc, dco.e("XXI_DATAPACK"),
+                    s -> Platform.runLater(() -> edCurrentAgrNum.setText(s)));
 
-            final String summarizeInfo = lc.makeSummarizeInfo();
+            final String summarizeInfo = lc.makeSummarizeInfo() + result.describe();
 
             Platform.runLater ( ()->
                 {
+                    if (result.getStatus() == LoadResult.Status.UNKNOWN)
+                        loadOutcomeUnknown = true;
                     Alerts.info(
                         getViewContext(),
                         ECDBundles.ecdBundle().getString("ECM_IMPORT_PANE_TITLE"),
@@ -328,8 +327,14 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
     }
 
     /** */
+    private boolean loadOutcomeUnknown;
+
     @Override
     protected boolean onOK() {
+        if (loadOutcomeUnknown) {
+            Alerts.info(getViewContext(), "Загрузка договоров", "Результат неизвестен", "Не повторяйте загрузку до проверки БД.");
+            return false;
+        }
 
         getParameters( getDataObject() );
 

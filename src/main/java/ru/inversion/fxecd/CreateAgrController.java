@@ -24,6 +24,7 @@ import ru.inversion.fxcus.cuslov.PCusLOV;
 import ru.inversion.fxecd.load.LoadContext;
 import ru.inversion.fxecd.load.LoadHandler;
 import ru.inversion.fxecd.load.LoadParameters;
+import ru.inversion.fxecd.load.LoadResult;
 import ru.inversion.fxecd.provider.agr.AgrProvider;
 import ru.inversion.utils.S;
 import ru.inversion.utils.dco.Dco;
@@ -439,8 +440,14 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         return sb.toString();
     }
 
+    private boolean loadOutcomeUnknown;
+
     @Override
     protected boolean onOK() {
+        if (loadOutcomeUnknown) {
+            Alerts.info(getViewContext(), "Загрузка договора", "Результат неизвестен", "Не повторяйте загрузку до проверки БД.");
+            return false;
+        }
         getFXEntity().commit();
         return load();
     }
@@ -457,12 +464,12 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         lp.setDateBuy( acceptDateCalendar.getValue() );
         lp.setPflId  ( dataObject.getSaleId() );
 
+        LoadResult result = null;
         try( LoadContext lc = new LoadContext( getTaskContext(), lp, new AgrProvider() ) )
         {
-
-            LoadHandler.load( lc, dco.e("XXI_DATAPACK"), s -> { });
-
-            final String summarizeInfo = lc.makeSummarizeInfo();
+            result = LoadHandler.loadResult(lc, dco.e("XXI_DATAPACK"), s -> {});
+            loadOutcomeUnknown = result.getStatus() == LoadResult.Status.UNKNOWN;
+            final String summarizeInfo = lc.makeSummarizeInfo() + result.describe();
 
             Platform.runLater ( ()->
                     {
@@ -475,13 +482,13 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
                     }
             );
 
-            return true;
+            return result.isSingleCommitted();
 
         } catch( Throwable th ) {
             handleException(th);
+            // A cleanup/reporting failure cannot undo an already committed contract.
+            return result != null && result.isSingleCommitted();
         }
-
-        return false;
     }
 
 

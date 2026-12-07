@@ -25,14 +25,16 @@ public class LoadHandler {
     private final String      xmlParameters;
 
     private final Consumer<String> listener;
+    private final LoadResult result;
 
     /** */
-    private LoadHandler( LoadContext loadContext, IDco parameters, Consumer<String> listener )
+    private LoadHandler( LoadContext loadContext, IDco parameters, Consumer<String> listener, LoadResult result )
     {
         this.tc            = loadContext.taskContext();
         this.loadContext   = loadContext;
         this.parameters    = parameters;
         this.listener      = listener;
+        this.result        = result;
 
         this.xmlParameters = parameters.asXml();
 
@@ -117,6 +119,7 @@ public class LoadHandler {
                 return new LoadTransaction.Reply(ret, info);
             }, tc::commit, tc::rollback);
 
+            result.record(outcome);
             // The database outcome is final before any reporting or file I/O.
             switch (outcome.state) {
                 case COMMITTED:
@@ -130,8 +133,6 @@ public class LoadHandler {
                     logWriter.println("   Результат : ERROR");
                     break;
                 case UNKNOWN:
-                    throw new IllegalStateException(
-                            "Результат транзакции неизвестен. Не повторяйте загрузку до проверки БД.", outcome.failure);
                 case FAILED:
                     throw outcome.failure;
                 default:
@@ -143,11 +144,26 @@ public class LoadHandler {
 
     /** */
     public static void load( LoadContext loadContext, IDco parameters, Consumer<String> listener ) throws Exception {
-        if (loadContext.taskContext().getConnection().getAutoCommit())
-            throw new IllegalStateException("Загрузка требует autoCommit=false");
-        LoadHandler lh = new LoadHandler(loadContext, parameters, listener);
-        try (AutoCloseable resource = closeable(lh.callLoader)) {
-            lh.load();
+        LoadResult result = loadResult(loadContext, parameters, listener);
+        if (result.getStatus() == LoadResult.Status.UNKNOWN)
+            throw new IllegalStateException("Результат транзакции неизвестен. Не повторяйте загрузку до проверки БД.", result.getFailure());
+        if (result.getFailure() != null)
+            throw result.getFailure();
+    }
+
+    /** Explicit result, including committed contracts even when a later step fails. */
+    public static LoadResult loadResult(LoadContext loadContext, IDco parameters, Consumer<String> listener) {
+        final LoadResult result = new LoadResult();
+        try {
+            if (loadContext.taskContext().getConnection().getAutoCommit())
+                throw new IllegalStateException("Загрузка требует autoCommit=false");
+            LoadHandler lh = new LoadHandler(loadContext, parameters, listener, result);
+            try (AutoCloseable resource = closeable(lh.callLoader)) {
+                lh.load();
+            }
+        } catch (Exception ex) {
+            result.fail(ex);
         }
+        return result;
     }
 }
