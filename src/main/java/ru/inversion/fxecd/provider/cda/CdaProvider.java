@@ -13,6 +13,7 @@ import ru.inversion.utils.U;
 import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
 
+import javax.xml.XMLConstants;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
@@ -75,10 +76,21 @@ public class CdaProvider implements IEcdProvider {
     public Iterable<IDco> getIterator( LoadContext context, IDco properties ) {
         final Path file = context.parameters().getAgrFile();
         try {
-            return new CDAProviderHelper(XMLInputFactory.newInstance(), Files.newInputStream(file));
+            return new CDAProviderHelper(newXmlInputFactory(), Files.newInputStream(file));
         } catch (IOException | RuntimeException ex) {
             throw new IllegalStateException("Ошибка при открытии файла " + file, ex);
         }
+    }
+
+    /** Preserve internal XML syntax, but never resolve external resources. */
+    static XMLInputFactory newXmlInputFactory() {
+        XMLInputFactory factory = XMLInputFactory.newInstance();
+        if (factory.isPropertySupported(XMLConstants.ACCESS_EXTERNAL_DTD))
+            factory.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setXMLResolver((publicId, systemId, baseUri, namespace) -> {
+            throw new XMLStreamException("External XML resources are not allowed");
+        });
+        return factory;
     }
 
     /** */

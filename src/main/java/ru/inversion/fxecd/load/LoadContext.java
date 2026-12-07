@@ -30,6 +30,7 @@ public class LoadContext implements AutoCloseable {
     private final Path logFile;
     private boolean fileLog;
     private boolean closed;
+    private int diagnosticErrorCount;
 
     /** Кол-во плохих договоров */
     private int badXmlCount = 0;
@@ -140,7 +141,7 @@ public class LoadContext implements AutoCloseable {
 
     /** */
     void saveXml( String agrNum, String xml ) {
-        saveXml( agrNum, xml, logFile == null ? null : logFile.getParent(),
+        saveXml( agrNum, xml, logFile == null ? null : logFile.toAbsolutePath().getParent(),
                  badXmlCount + okXmlCount );
     }
 
@@ -193,7 +194,8 @@ public class LoadContext implements AutoCloseable {
                 w.write( "\n</XXI_DATA_PACK>" );
             }
         }
-        catch( Throwable th ) {
+        catch( IOException | RuntimeException th ) {
+            diagnosticErrorCount++;
             log.println( "Ошибка при записи xml для договора " + agrNum );
             th.printStackTrace(log);
         }
@@ -243,6 +245,9 @@ public class LoadContext implements AutoCloseable {
             .append(okXmlCount+badXmlCount).append(" договоров.\n")
                 .append("успешно  : ").append(okXmlCount ).append('\n')
                 .append("с ошибкой: ").append(badXmlCount).append('\n');
+
+        if (diagnosticErrorCount != 0)
+            sb.append("\nНе удалось сохранить диагностические XML: ").append(diagnosticErrorCount).append('\n');
 
         if (fileLog) {
             if (log.checkError())

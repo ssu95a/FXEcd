@@ -270,7 +270,7 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     }
 
     private void acceptPortfolio(AgrModel target, PCDSale sale) {
-        if (sale == null || target != getDataObject())
+        if (sale == null || target != getDataObject() || pflHBox.isDisable())
             return;
         target.setSaleId(sale.getICDSALEID());
         edNumPfl.setText(sale.getCCDSALENUM());
@@ -287,7 +287,7 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
             final AgrModel target = getDataObject();
             CDSaleApp.showCreateCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy,
-                    sale -> acceptPortfolio(target, sale));
+                    (Consumer<PCDSale>) sale -> acceptPortfolio(target, sale));
         }
         catch( Throwable th ) {
             handleException(th);
@@ -302,7 +302,7 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
             final AgrModel target = getDataObject();
             CDSaleApp.showChooseCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy,
-                    sale -> acceptPortfolio(target, sale));
+                    (Consumer<PCDSale>) sale -> acceptPortfolio(target, sale));
         }
         catch( Throwable th ) {
             handleException(th);
@@ -374,6 +374,18 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
             setDataObject(loaded);
             getFXEntity().resetBaseEntity(loaded);
             showPortfolioId(loaded);
+            // Reuse already resolved LOV metadata only; do not query or overwrite imported fields.
+            if (md2IdField.getLOV() instanceof JInvEntityLov) {
+                JInvEntityLov<PMd2, Long> lov = (JInvEntityLov) md2IdField.getLOV();
+                PMd2 product = lov.entityValueProperty().getValue();
+                if (product != null && Objects.equals(product.getIMDANUM(), loaded.getMdaId())) {
+                    pflHBox.setDisable(product.getCASE() != null);
+                    curField.setDisable(product.getCMDACURISO() != null);
+                    goalIdField.setDisable(product.getIMDAPURPOSE() != null);
+                    if (product.getCASE() != null && (loaded.getSaleId() == null || loaded.getSaleId() == 0L))
+                        edNumPfl.setText(product.getCASE());
+                }
+            }
             refreshPartsPane();
         } finally {
             restoringModel = false;

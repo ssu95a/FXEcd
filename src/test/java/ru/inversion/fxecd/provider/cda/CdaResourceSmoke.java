@@ -2,13 +2,15 @@ package ru.inversion.fxecd.provider.cda;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import javax.xml.stream.XMLInputFactory;
 import ru.inversion.fxecd.provider.cda.CdaProvider.CDAProviderHelper;
 
 /** Standalone StAX lifecycle probe; no database or JavaFX Stage required. */
 public final class CdaResourceSmoke {
     private static final String VALID = "<XXI_DATA_PACK><CDA><identifier>1</identifier></CDA><CDA><identifier>2</identifier></CDA></XXI_DATA_PACK>";
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         TrackedInput normal = new TrackedInput(VALID);
         try (CDAProviderHelper h = open(normal)) {
             require(h.hasNext() && h.hasNext(), "first item");
@@ -47,9 +49,28 @@ public final class CdaResourceSmoke {
         int attempts = failingClose.closes;
         badClose.close();
         require(failingClose.closes == attempts, "no second close attempt");
-        System.out.println("CdaResourceSmoke PASS (6 scenarios)");
+        checkExternalEntity();
+        System.out.println("CdaResourceSmoke PASS (7 scenarios)");
     }
-    private static CDAProviderHelper open(InputStream input) { return new CDAProviderHelper(XMLInputFactory.newInstance(), input); }
+    private static void checkExternalEntity() throws Exception {
+        Path file = Files.createTempFile("fxecd-external-", ".txt");
+        try {
+            Files.write(file, "synthetic marker".getBytes(StandardCharsets.UTF_8));
+            String xml = "<!DOCTYPE XXI_DATA_PACK [<!ENTITY ext SYSTEM '" + file.toUri()
+                    + "'>]><XXI_DATA_PACK><CDA><identifier>&ext;</identifier></CDA></XXI_DATA_PACK>";
+            TrackedInput input = new TrackedInput(xml);
+            try (CDAProviderHelper helper = open(input)) {
+                helper.next();
+                throw new AssertionError("external entity accepted");
+            } catch (IllegalStateException expected) {
+                require(input.closes > 0, "external entity rejection closes input");
+            }
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    private static CDAProviderHelper open(InputStream input) { return new CDAProviderHelper(CdaProvider.newXmlInputFactory(), input); }
     private static class TrackedInput extends ByteArrayInputStream {
         int closes;
         TrackedInput(String xml) { super(xml.getBytes(StandardCharsets.UTF_8)); }
