@@ -6,8 +6,10 @@ import ru.inversion.utils.S;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
@@ -50,6 +52,7 @@ public class LoadContext implements AutoCloseable {
         this.parameters = Objects.requireNonNull(parameters, "parameters");
         this.provider   = provider;
         this.logFile    = parameters.getLogFile();
+        validateLogTarget(parameters.getAgrFile(), logFile);
         this.taskContext = tc == null ? new TaskContext() : tc;
         this.ownsTc      = tc == null;
 
@@ -65,6 +68,20 @@ public class LoadContext implements AutoCloseable {
                 }
             }
             throw ex;
+        }
+    }
+
+    /** Reject a log target that aliases the input before opening a truncating writer. */
+    static void validateLogTarget(Path agrFile, Path logFile) {
+        if (agrFile == null || logFile == null)
+            return;
+
+        try {
+            if (agrFile.toAbsolutePath().normalize().equals(logFile.toAbsolutePath().normalize())
+                    || (!Files.notExists(logFile) && Files.isSameFile(agrFile, logFile)))
+                throw new IllegalStateException("Файл протокола совпадает с исходным XML: " + logFile);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Не удалось проверить путь файла протокола: " + logFile, ex);
         }
     }
 
@@ -164,11 +181,9 @@ public class LoadContext implements AutoCloseable {
 
                 sb.append(chf);
             }
-            agrNum = sb.append(".xml").toString();
+            agrNum = sb.toString();
 
-            final Path fileTo = pathTo.resolve( agrNum );
-
-            try( Writer w = Files.newBufferedWriter( fileTo, StandardCharsets.UTF_8 ) ) {
+            try( Writer w = openUniqueXml(pathTo, agrNum) ) {
                  w.write( "<?xml version='1.0' encoding='utf-8'?>\n" );
                  w.write( "<XXI_DATA_PACK>\n" );
 
@@ -181,6 +196,19 @@ public class LoadContext implements AutoCloseable {
         catch( Throwable th ) {
             log.println( "Ошибка при записи xml для договора " + agrNum );
             th.printStackTrace(log);
+        }
+    }
+
+    /** Atomically reserve a new diagnostic filename, never truncate an existing entry. */
+    static Writer openUniqueXml(Path directory, String stem) throws IOException {
+        for (long n = 1; ; n++) {
+            Path target = directory.resolve(stem + (n == 1 ? "" : "_" + n) + ".xml");
+            try {
+                return Files.newBufferedWriter(target, StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            } catch (FileAlreadyExistsException ex) {
+                // A concurrent writer or a previous import already owns this name.
+            }
         }
     }
 

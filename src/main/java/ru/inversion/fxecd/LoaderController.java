@@ -269,7 +269,7 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
     private void getParameters( LoadParameters lp )
     {
         Path path = Paths.get( edAgrFile.getText() );
-        if( Files.exists(path) || Files.isRegularFile(path) )
+        if( Files.isRegularFile(path) )
             lp.setAgrFile( path );
         else
             throw new IllegalStateException("Выбранный файл для загрузки не подходит, т.к. не существует или не является файлов (мб директория выбрана)");
