@@ -24,6 +24,8 @@ public final class AgrModelSmoke {
         checkParts();
         checkXml();
         checkHeaderBuffer();
+        checkMappedFields();
+        checkAmbiguousXml();
         System.out.println( "AgrModelSmoke PASS" );
     }
 
@@ -127,6 +129,112 @@ public final class AgrModelSmoke {
         note.setValue( "edited" );
         form.commit();
         require( "edited".equals(loaded.getNote()) && "first".equals(original.getNote()), "edit new POJO only" );
+    }
+
+    private static void checkMappedFields() throws Exception {
+        AgrModel m = new AgrModel();
+        m.setAgrId(new BigDecimal("123.45"));
+        m.setInitialId(new BigDecimal("678"));
+        m.setCusId(101L);
+        m.setMdaId(102L);
+        m.setGoalId(103L);
+        m.setSaleId(104L);
+        m.setCurrency("RUB");
+        m.setJurNum("AGR-123");
+        m.setUuid("00000000-0000-0000-0000-000000000001");
+        m.setNote("XML & <note>\nПроверка");
+        m.setPeriodY(1);
+        m.setPeriodM(2);
+        m.setPeriodD(3);
+        m.setOwd(Boolean.TRUE);
+        m.setPurchaseType(AgrModel.PurchaseTypeEnum.DISCOUNT);
+        AgrPart part = m.part(7);
+        for (AgrModel.DateTypeEnum e : AgrModel.DateTypeEnum.values()) {
+            m.setDate(e, LocalDate.of(2026, 1, 1).plusDays(e.ordinal()));
+            part.setDate(e, LocalDate.of(2027, 1, 1).plusDays(e.ordinal()));
+        }
+        for (AgrModel.SumTypeEnum e : AgrModel.SumTypeEnum.values()) {
+            m.setSum(e, BigDecimal.valueOf(e.ordinal() + 1L, 2));
+            part.setSum(e, BigDecimal.valueOf(e.ordinal() + 101L, 2));
+        }
+        for (AgrModel.CoefficientTypeEnum e : AgrModel.CoefficientTypeEnum.values())
+            m.setCoefficient(e, BigDecimal.valueOf(e.ordinal() + 1L, 3));
+        for (AgrModel.PenaltyTypeEnum e : AgrModel.PenaltyTypeEnum.values())
+            part.setPenalty(e, BigDecimal.valueOf(e.ordinal() + 1L, 3));
+        for (AgrModel.RateTypeEnum e : AgrModel.RateTypeEnum.values())
+            part.setRate(e, BigDecimal.valueOf(e.ordinal() + 1L, 3));
+        for (AgrModel.OverdueTypeEnum e : AgrModel.OverdueTypeEnum.values())
+            part.setOverdue(e, e.ordinal() + 1);
+        AgrModel n = roundTrip(m);
+        require(m.getInitialId().compareTo(n.getInitialId()) == 0, "initial id");
+        require(Objects.equals(m.getCusId(), n.getCusId()), "customer id");
+        require(Objects.equals(m.getMdaId(), n.getMdaId()), "product id");
+        require(Objects.equals(m.getGoalId(), n.getGoalId()), "purpose id");
+        require(Objects.equals(m.getSaleId(), n.getSaleId()), "portfolio id");
+        require(Objects.equals(m.getUuid(), n.getUuid()), "uuid");
+        require(Objects.equals(m.getCurrency(), n.getCurrency()), "currency");
+        require(Objects.equals(m.getJurNum(), n.getJurNum()), "identifier");
+        require(Objects.equals(m.getNote(), n.getNote()), "note");
+        require(m.getPurchaseType() == n.getPurchaseType(), "purchase type");
+        require(Boolean.TRUE.equals(n.isOwd()), "owd");
+        require(n.getPeriodY() == 1 && n.getPeriodM() == 2 && n.getPeriodD() == 3, "period");
+        require(numbers(n).equals(Arrays.asList(7)), "part identity");
+        require(m.getAgrId().compareTo(n.getAgrId()) == 0, "agreement id");
+        AgrPart q = n.part(7);
+        for (AgrModel.DateTypeEnum e : AgrModel.DateTypeEnum.values()) {
+            require(Objects.equals(m.getDate(e), n.getDate(e)), "header date " + e.name());
+            require(Objects.equals(part.getDate(e), q.getDate(e)), "part date " + e.name());
+        }
+        for (AgrModel.SumTypeEnum e : AgrModel.SumTypeEnum.values()) {
+            require(m.getSum(e).compareTo(n.getSum(e)) == 0, "header sum " + e.name());
+            require(part.getSum(e).compareTo(q.getSum(e)) == 0, "part sum " + e.name());
+        }
+        for (AgrModel.CoefficientTypeEnum e : AgrModel.CoefficientTypeEnum.values())
+            require(m.getCoefficient(e).compareTo(n.getCoefficient(e)) == 0, "coefficient " + e.name());
+        for (AgrModel.PenaltyTypeEnum e : AgrModel.PenaltyTypeEnum.values())
+            require(part.getPenalty(e).compareTo(q.getPenalty(e)) == 0, "penalty " + e.name());
+        for (AgrModel.RateTypeEnum e : AgrModel.RateTypeEnum.values())
+            require(part.getRate(e).compareTo(q.getRate(e)) == 0, "rate " + e.name());
+        for (AgrModel.OverdueTypeEnum e : AgrModel.OverdueTypeEnum.values())
+            require(Objects.equals(part.getOverdue(e), q.getOverdue(e)), "overdue " + e.name());
+        n.setOwd(null);
+        require(Boolean.FALSE.equals(n.isOwd()), "two-state owd");
+    }
+
+    private static void checkAmbiguousXml() {
+        IDco multiple = new Dco("XXI_DATA_PARK");
+        multiple.append("CDA");
+        multiple.append("CDA");
+        expectRejected(multiple, "multiple CDA");
+
+        IDco header = new Dco("XXI_DATA_PARK");
+        IDco sums = header.e("CDA").e("CDA_SUM");
+        for (int i = 0; i < 2; i++) {
+            IDco item = sums.append("item");
+            item.a("id").set("agr");
+            item.set(i);
+        }
+        expectRejected(header, "duplicate header amount");
+
+        IDco body = new Dco("XXI_DATA_PARK");
+        IDco part = body.e("CDA").e("CDA_PART").append("item");
+        part.a("part").set(1);
+        IDco partSums = part.e("CDA_SUM");
+        for (int i = 0; i < 2; i++) {
+            IDco item = partSums.append("item");
+            item.a("id").set("debt");
+            item.set(i);
+        }
+        expectRejected(body, "duplicate part amount");
+    }
+
+    private static void expectRejected(IDco document, String label) {
+        try {
+            AgrModel.loadXml(document);
+            throw new AssertionError(label + " accepted");
+        } catch (IllegalStateException expected) {
+            // Expected: ambiguous input must not silently overwrite values.
+        }
     }
 
     private static List<Integer> numbers( AgrModel model ) {

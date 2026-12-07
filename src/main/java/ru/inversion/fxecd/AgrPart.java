@@ -6,6 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.Map;
 
 import static ru.inversion.fxecd.AgrModel.RateTypeEnum.interest_rate;
@@ -154,24 +156,26 @@ public class AgrPart {
 
         final AgrPart part = new AgrPart( partNum );
 
+        final Set<AgrModel.DateTypeEnum> seenDate = EnumSet.noneOf(AgrModel.DateTypeEnum.class);
         dc.select("CDA_DATE/item").forEach( x ->
             {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.setDate( AgrModel.DateTypeEnum.valueOf(id), x.value(LocalDate.class) );
+                    part.setDate( AgrModel.uniqueXmlId(AgrModel.DateTypeEnum.class, id, seenDate), x.value(LocalDate.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_DATE/item");
             }
         );
 
+        final Set<AgrModel.SumTypeEnum> seenSum = EnumSet.noneOf(AgrModel.SumTypeEnum.class);
         dc.select("CDA_SUM/item").forEach( x ->
             {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.setSum( AgrModel.SumTypeEnum.valueOf(id), x.value(BigDecimal.class) );
+                    part.setSum( AgrModel.uniqueXmlId(AgrModel.SumTypeEnum.class, id, seenSum), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_SUM/item");
@@ -182,12 +186,13 @@ public class AgrPart {
              getOverdue( dc, e, part );
         }
 
+        final Set<AgrModel.RateTypeEnum> seenRate = EnumSet.noneOf(AgrModel.RateTypeEnum.class);
         dc.select("CDA_RATE/item").forEach( x ->
             {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.setRate( AgrModel.RateTypeEnum.valueOf(id), x.value(BigDecimal.class) );
+                    part.setRate( AgrModel.uniqueXmlId(AgrModel.RateTypeEnum.class, id, seenRate), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_RATE/item");
@@ -198,12 +203,13 @@ public class AgrPart {
         if( r != null )
             part.setRate( interest_rate, r );
 
+        final Set<AgrModel.PenaltyTypeEnum> seenPenalty = EnumSet.noneOf(AgrModel.PenaltyTypeEnum.class);
         dc.select("CDA_PENALTY/item").forEach( x ->
             {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    part.setPenalty( AgrModel.PenaltyTypeEnum.valueOf(id), x.value(BigDecimal.class) );
+                    part.setPenalty( AgrModel.uniqueXmlId(AgrModel.PenaltyTypeEnum.class, id, seenPenalty), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутсвует атрибут 'id' в элементе CDA_PENALTY/item");

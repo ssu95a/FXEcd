@@ -427,7 +427,7 @@ public class AgrModel {
     }
 
     public void setOwd( Boolean value ) {
-        this.owd = value;
+        this.owd = Boolean.TRUE.equals(value);
     }
 
     public String getFinResult() {
@@ -606,10 +606,27 @@ public class AgrModel {
     }
 
     /** */
+    static <E extends Enum<E>> E uniqueXmlId(Class<E> type, String id, Set<E> seen) {
+        final E key = Enum.valueOf(type, id);
+        if (!seen.add(key))
+            throw new IllegalStateException("Повторный идентификатор " + type.getSimpleName() + ": " + id);
+        return key;
+    }
+
+    /** */
     public static AgrModel loadXml( IDco dc )
     {
         Objects.requireNonNull(dc, "dc" );
-        dc = dc.single("//CDA").orElseThrow(()->new IllegalStateException("Отсутсвует узел 'CDA'"));
+        // The local editor accepts one contract, not a batch.
+        final IDco[] selected = new IDco[1];
+        dc.select("//CDA").forEach(node -> {
+            if (selected[0] != null)
+                throw new IllegalStateException("Файл содержит несколько договоров CDA");
+            selected[0] = node;
+        });
+        if (selected[0] == null)
+            throw new IllegalStateException("Отсутствует узел 'CDA'");
+        dc = selected[0];
 
         final AgrModel agr = new AgrModel();
 
@@ -645,36 +662,39 @@ public class AgrModel {
         agr.setNote( (String) dc.getIfPresent("cdaNote" ) );
         agr.setOwd ( U.nvl( dc.getIfPresent( "owd", Boolean.class ), Boolean.FALSE ) );
 
+        final Set<DateTypeEnum> seenDate = EnumSet.noneOf(DateTypeEnum.class);
         dc.select("CDA_DATE/item").forEach( x ->
             {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    agr.setDate( AgrModel.DateTypeEnum.valueOf(id), x.value(LocalDate.class) );
+                    agr.setDate( uniqueXmlId(DateTypeEnum.class, id, seenDate), x.value(LocalDate.class) );
                 }
                 else
                     System.out.println("Отсутствует атрибут 'id' в элементе CDA_DATE/item");
             }
         );
 
+        final Set<SumTypeEnum> seenSum = EnumSet.noneOf(SumTypeEnum.class);
         dc.select("CDA_SUM/item").forEach( x ->
             {
                 if( x.hasAttribute("id") )
                 {
                     String id = x.a("id").get().toString();
-                    agr.setSum( AgrModel.SumTypeEnum.valueOf(id), x.value(BigDecimal.class) );
+                    agr.setSum( uniqueXmlId(SumTypeEnum.class, id, seenSum), x.value(BigDecimal.class) );
                 }
                 else
                     System.out.println("Отсутствует атрибут 'id' в элементе CDA_SUM/item");
             }
         );
 
+        final Set<CoefficientTypeEnum> seenCoefficient = EnumSet.noneOf(CoefficientTypeEnum.class);
         dc.select("CDA_COEFF/item").forEach( x ->
                 {
                     if( x.hasAttribute("id") )
                     {
                         String id = x.a("id").get().toString();
-                        agr.setCoefficient( AgrModel.CoefficientTypeEnum.valueOf(id), x.value(BigDecimal.class) );
+                        agr.setCoefficient( uniqueXmlId(CoefficientTypeEnum.class, id, seenCoefficient), x.value(BigDecimal.class) );
                     }
                     else
                         System.out.println("Отсутствует атрибут 'id' в элементе CDA_COEFF/item");
