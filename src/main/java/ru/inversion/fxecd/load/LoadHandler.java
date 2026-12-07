@@ -4,12 +4,10 @@ import ru.inversion.datacall.IDataCall;
 import ru.inversion.datacall.SQLCallBuilder;
 import ru.inversion.dataset.SQLDataSet;
 import ru.inversion.fxecd.PEcdRet;
-import ru.inversion.fx.app.es.JInvErrorService;
 import ru.inversion.tc.TaskContext;
 import ru.inversion.utils.dco.IDco;
 
 import java.io.PrintWriter;
-import java.sql.SQLException;
 import java.util.Iterator;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -85,81 +83,71 @@ public class LoadHandler {
 
             listener.accept( s_num );
 
-            String xmlAgr = null;
+            logWriter.println("Загрузка договора: " + s_num);
+            op_saleId.ifPresent(id -> x.setIfExists("sale_id", id));
 
-            try {
+            if (isUsedExtId) {
+                x.single("external_id").map(IDco::<String>value).ifPresent(value -> {
+                    try {
+                        x.a("NCDAAGRID").set(Long.parseLong(value));
+                    } catch (Exception ignored) {
+                        // Preserve the legacy external identifier policy.
+                    }
+                });
+            }
 
-                logWriter.println("Загрузка договора: " + s_num );
+            final String xmlAgr = x.asXml();
+            if (isCreateEcdXml)
+                loadContext.saveXml(s_num, xmlAgr);
 
-                op_saleId.ifPresent( id->x.setIfExists( "sale_id", id ) );
+            logWriter.println("send CDA to DB: identifier = {" + s_num + "} ...");
 
-                if( isUsedExtId )
-                {
-                    x.single("external_id").map( IDco::<String>value ).ifPresent(new Consumer< String >() {
-                        @Override
-                        public void accept( String s ) {
-                            try {
-                                x.a("NCDAAGRID").set( Long.parseLong(s) );
-                            }
-                            catch( Exception ignored ) {
-                            }
-                        }
-                    });
+            // Parameter preparation must not roll back an unrelated transaction.
+            callLoader.set("CDATA_XML", xmlAgr)
+                      .set("PRVD_ID", loadContext.provider().getIdentifier())
+                      .set("PARAMETERS_XML", xmlParameters);
+
+            final LoadTransaction.Outcome outcome = LoadTransaction.run(() -> {
+                Integer ret = callLoader.execute().getReturnValue();
+                String info = callLoader.get("RESULT_INFO");
+                SQLDataSet<PEcdRet> results = new SQLDataSet<>(tc, PEcdRet.class);
+                try (AutoCloseable resource = closeable(results)) {
+                    results.queryAllRows().execute().forEach(p -> logWriter.println(p.getCTEXT()), null);
                 }
+                return new LoadTransaction.Reply(ret, info);
+            }, tc::commit, tc::rollback);
 
-                xmlAgr = x.asXml( );
-
-                // Сохраняем файл с XML-договором
-                if( isCreateEcdXml )
-                    loadContext.saveXml( s_num, xmlAgr );
-
-                logWriter.println( "send CDA to DB: identifier = {" + s_num + "} ..." );
-
-                Integer
-                     ret =
-                        callLoader
-                            //.set( "CDATA_XML",      new ByteArrayInputStream( x.asBytes(StandardCharsets.UTF_8) )  )
-                            .set("CDATA_XML", xmlAgr)
-                            .set("PRVD_ID", loadContext.provider().getIdentifier())
-                            .set("PARAMETERS_XML", xmlParameters)
-                        .execute()
-                            .getReturnValue();
-
-                     new SQLDataSet<>( tc, PEcdRet.class ).queryAllRows().execute().forEach( p -> logWriter.println( p.getCTEXT() ), null );
-
-                if( ret != null && ret == 0 )
-                {
-                    tc.commit();
-
-                    logWriter.println( "   COMMIT" );
-                    logWriter.println( "   Результат : ОК" );
-                    logWriter.println( "   Информация: " + callLoader.get("RESULT_INFO") );
-
+            // The database outcome is final before any reporting or file I/O.
+            switch (outcome.state) {
+                case COMMITTED:
                     loadContext.okIncrement();
-
-                    continue;
-                }
-                else
-                {
-                    tc.rollback();
-
-                    logWriter.println( "   ROLLBACK" );
-                    logWriter.println( "   Результат : ERROR" );
-                    logWriter.println( "   Информация: " + callLoader.get("RESULT_INFO") );
-                }
+                    logWriter.println("   COMMIT");
+                    logWriter.println("   Результат : ОК");
+                    break;
+                case REJECTED:
+                    loadContext.saveBadXml(s_num, xmlAgr);
+                    logWriter.println("   ROLLBACK");
+                    logWriter.println("   Результат : ERROR");
+                    break;
+                case UNKNOWN:
+                    throw new IllegalStateException(
+                            "Результат транзакции неизвестен. Не повторяйте загрузку до проверки БД.", outcome.failure);
+                case FAILED:
+                    throw outcome.failure;
+                default:
+                    throw new AssertionError(outcome.state);
             }
-            catch( Throwable th ) {
-                tc.rollback();
-                throw th;
-            }
-
-            loadContext.saveBadXml( s_num, xmlAgr );
+            logWriter.println("   Информация: " + outcome.reply.info);
         }//end for
     }
 
     /** */
     public static void load( LoadContext loadContext, IDco parameters, Consumer<String> listener ) throws Exception {
-        LoadHandler lh = new LoadHandler( loadContext, parameters, listener );
-        lh.load();
+        if (loadContext.taskContext().getConnection().getAutoCommit())
+            throw new IllegalStateException("Загрузка требует autoCommit=false");
+        LoadHandler lh = new LoadHandler(loadContext, parameters, listener);
+        try (AutoCloseable resource = closeable(lh.callLoader)) {
+            lh.load();
+        }
     }
 }
