@@ -22,6 +22,8 @@ import ru.inversion.fxecd.load.LoadParameters;
 import ru.inversion.fxecd.load.LoadResult;
 import ru.inversion.fxecd.provider.EcdProviderFactory;
 import ru.inversion.fxecd.provider.IEcdProvider;
+import ru.inversion.fxecd.provider.IParametersPane;
+import ru.inversion.tc.TaskContext;
 import ru.inversion.fx.form.*;
 import ru.inversion.fx.form.action.JInvParallelAction;
 import ru.inversion.fx.form.controls.*;
@@ -41,6 +43,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 
 /**
@@ -63,6 +67,9 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
 
     @FXML
     Pane prvdSettingsPane;
+
+    private IParametersPane providerSettings;
+    private IEcdProvider settingsProvider;
 
     @FXML
     JInvButton btCreatePfl;
@@ -161,6 +168,8 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
         xmlChooserLov.valueProperty().addListener(new ChangeListener<File>() {
             @Override
             public void changed(ObservableValue<? extends File> observable, File oldValue, File newValue) {
+                if (newValue == null)
+                    return;
                 File parentFile = newValue.getParentFile();
                 if( parentFile == null )
                     parentFile = newValue;
@@ -172,7 +181,7 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
 
         cbFormat.setConverter(new StringConverter< IEcdProvider >() {
             @Override
-            public String toString( IEcdProvider p ) { return p.getName();}
+            public String toString( IEcdProvider p ) { return p == null ? "" : p.getName();}
             @Override
             public IEcdProvider fromString( String s ) { return null;}
         });
@@ -180,11 +189,25 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
         cbFormat.getSelectionModel().selectedItemProperty().addListener(new ChangeListener< IEcdProvider >() {
             @Override
             public void changed( ObservableValue< ? extends IEcdProvider > observable, IEcdProvider oldValue, IEcdProvider newValue ) {
-                prvdSettingsPane.getChildren().add( newValue.getParametersPane(null).toPane() );
+                prvdSettingsPane.getChildren().clear();
+                providerSettings = null;
+                settingsProvider = null;
+                if (newValue != null) {
+                    providerSettings = newValue.getParametersPane(null);
+                    if (providerSettings != null) {
+                        Pane pane = providerSettings.toPane();
+                        if (pane != null)
+                            prvdSettingsPane.getChildren().add(pane);
+                    }
+                    settingsProvider = newValue;
+                }
             }
         });
 
-        Platform.runLater( ()->cbFormat.setSelectedValue(cbFormat.getItems().get(0)) );
+        Platform.runLater(() -> {
+            if (cbFormat.getValue() == null && !cbFormat.getItems().isEmpty())
+                cbFormat.setSelectedValue(cbFormat.getItems().get(0));
+        });
 
         initToolBar();
 
@@ -294,36 +317,77 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
     }
 
     /** */
-    private void onStart( ActionEvent e ) {
+    private void onStart(TaskContext tc, LoadParameters parameters, IEcdProvider provider, IDco dco) {
+        final AtomicReference<String> current = new AtomicReference<>();
+        final AtomicBoolean updateQueued = new AtomicBoolean();
+        try (LoadContext lc = new LoadContext(tc, parameters, provider)) {
+            final LoadResult result = LoadHandler.loadResult(lc, dco, dco.e("XXI_DATAPACK"), s -> {
+                current.set(s);
+                if (updateQueued.compareAndSet(false, true))
+                    Platform.runLater(() -> {
+                        updateQueued.set(false);
+                        edCurrentAgrNum.setText(current.get());
+                    });
+            });
 
-        IDco dco = new Dco("X");
-        getDataObject().initValues( dco );
-
-        try( LoadContext lc = new LoadContext( getTaskContext(), getDataObject(), cbFormat.getValue() ) ) {
-
-            final LoadResult result = LoadHandler.loadResult(lc, dco.e("XXI_DATAPACK"),
-                    s -> Platform.runLater(() -> edCurrentAgrNum.setText(s)));
+            if (result.getStatus() == LoadResult.Status.UNKNOWN)
+                loadOutcomeUnknown = true;
 
             final String summarizeInfo = lc.makeSummarizeInfo() + result.describe();
+            Platform.runLater(() -> Alerts.info(
+                    getViewContext(),
+                    ECDBundles.ecdBundle().getString("ECM_IMPORT_PANE_TITLE"),
+                    "Результаты загрузки",
+                    summarizeInfo));
 
-            Platform.runLater ( ()->
-                {
-                    if (result.getStatus() == LoadResult.Status.UNKNOWN)
-                        loadOutcomeUnknown = true;
-                    Alerts.info(
-                        getViewContext(),
-                        ECDBundles.ecdBundle().getString("ECM_IMPORT_PANE_TITLE"),
-                        "Результаты загрузки",
-                        summarizeInfo
-                    );
-                }
-            );
-
-        } catch( Throwable th ) {
-            handleException(th);
+        } catch (Throwable th) {
+            Platform.runLater(() -> handleException(th));
         } finally {
-            Platform.runLater( ()->progressBar.setProgress(0.0) );
+            Platform.runLater(() -> {
+                progressBar.setProgress(0.0);
+                loading = false;
+            });
         }
+    }
+
+    private volatile boolean loadOutcomeUnknown;
+    private boolean loading;
+
+    @Override
+    protected boolean onOK() {
+        if (loading)
+            return false;
+        if (loadOutcomeUnknown) {
+            Alerts.info(getViewContext(), "Загрузка договоров", "Результат неизвестен", "Не повторяйте загрузку до проверки БД.");
+            return false;
+        }
+
+        // All controls and provider settings are read on the FX thread.
+        getParameters(getDataObject());
+        final LoadParameters parameters = getDataObject().snapshot();
+        final IEcdProvider provider = cbFormat.getValue();
+        if (provider == null || provider != settingsProvider)
+            throw new IllegalStateException("Не выбран поставщик данных");
+        final IDco dco = new Dco("X");
+        parameters.initValues(dco);
+        if (providerSettings != null)
+            providerSettings.getParameters(dco);
+        // Ensure the server subtree exists before handing the document to the worker.
+        dco.e("XXI_DATAPACK");
+        final TaskContext tc = getTaskContext();
+
+        loading = true;
+        progressBar.setProgress(-1);
+        try {
+            final JInvParallelAction action = new JInvParallelAction(
+                    e -> onStart(tc, parameters, provider, dco), this);
+            action.handle();
+        } catch (RuntimeException | Error ex) {
+            loading = false;
+            progressBar.setProgress(0.0);
+            throw ex;
+        }
+        return false;
     }
 
     /** */

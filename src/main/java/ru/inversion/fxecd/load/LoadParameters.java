@@ -143,6 +143,22 @@ public class LoadParameters {
         return pflIdProperty;
     }
 
+    /** Detached parameters for a single execution; no GUI bindings are shared. */
+    public LoadParameters snapshot() {
+        LoadParameters copy = new LoadParameters();
+        copy.setAgr(getAgr());
+        copy.setAgrFile(getAgrFile());
+        copy.setLogFile(getLogFile());
+        copy.setBadXmlDirectory(getBadXmlDirectory());
+        copy.providerIdProperty().set(getProviderId());
+        copy.makeWorkProperty().set(isMakeWork());
+        copy.ignoreJurDublProperty().set(isIgnoreJurDubl());
+        copy.setDateBuy(getDateBuy());
+        copy.setPflId(getPflId());
+        copy.setFinResultParameters(getFinResultParameters());
+        return copy;
+    }
+
     /** */
     public void initValues(IDco parameters )
     {

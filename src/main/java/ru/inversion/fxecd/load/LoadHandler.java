@@ -20,6 +20,7 @@ public class LoadHandler {
     private final TaskContext tc;
     private final LoadContext loadContext;
     private final IDco        parameters;
+    private final IDco        options;
     private final IDataCall   callLoader ;
 
     private final String      xmlParameters;
@@ -28,11 +29,12 @@ public class LoadHandler {
     private final LoadResult result;
 
     /** */
-    private LoadHandler( LoadContext loadContext, IDco parameters, Consumer<String> listener, LoadResult result )
+    private LoadHandler( LoadContext loadContext, IDco options, IDco parameters, Consumer<String> listener, LoadResult result )
     {
         this.tc            = loadContext.taskContext();
         this.loadContext   = loadContext;
         this.parameters    = parameters;
+        this.options       = options;
         this.listener      = listener;
         this.result        = result;
 
@@ -67,16 +69,24 @@ public class LoadHandler {
         return value instanceof AutoCloseable ? (AutoCloseable) value : null;
     }
 
+    /** Prefer client options in the envelope; legacy providers may put them in the payload. */
+    static Optional<IDco> clientOption(IDco options, IDco parameters, String name) {
+        Optional<IDco> value = options.single(name);
+        return value.isPresent() || options == parameters ? value : parameters.single(name);
+    }
+
     private void load(Iterator<IDco> dataIter) throws Exception {
         final PrintWriter logWriter   = loadContext.log( );
 
-        boolean isCreateEcdXml = parameters.e("create_ecd_xml").getOrDefault(0) == 1;
+        boolean isCreateEcdXml = clientOption(options, parameters, "create_ecd_xml")
+                .map(d -> d.getOrDefault(0)).orElse(0) == 1;
 
         //ID Портфеля покупки, из выбранного на форме
-        final Optional<Long> op_saleId = parameters.single("sale_id").map( d->d.value(Long.class) );
+        final Optional<Long> op_saleId = clientOption(options, parameters, "sale_id").map(d -> d.value(Long.class));
 
         //Подставлять внешний ID как текущий
-        boolean isUsedExtId = parameters.e("use_ext_id").getOrDefault( Boolean.class, Boolean.FALSE );
+        boolean isUsedExtId = clientOption(options, parameters, "use_ext_id")
+                .map(d -> d.getOrDefault(Boolean.class, Boolean.FALSE)).orElse(Boolean.FALSE);
 
         while( dataIter.hasNext() )
         {
@@ -153,11 +163,17 @@ public class LoadHandler {
 
     /** Explicit result, including committed contracts even when a later step fails. */
     public static LoadResult loadResult(LoadContext loadContext, IDco parameters, Consumer<String> listener) {
+        return loadResult(loadContext, parameters, parameters, listener);
+    }
+
+    /** Client-only options and the unchanged server/provider payload have distinct roots. */
+    public static LoadResult loadResult(LoadContext loadContext, IDco options, IDco parameters,
+                                        Consumer<String> listener) {
         final LoadResult result = new LoadResult();
         try {
             if (loadContext.taskContext().getConnection().getAutoCommit())
                 throw new IllegalStateException("Загрузка требует autoCommit=false");
-            LoadHandler lh = new LoadHandler(loadContext, parameters, listener, result);
+            LoadHandler lh = new LoadHandler(loadContext, options, parameters, listener, result);
             try (AutoCloseable resource = closeable(lh.callLoader)) {
                 lh.load();
             }

@@ -463,11 +463,12 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         lp.setAgr( getDataObject() );
         lp.setDateBuy( acceptDateCalendar.getValue() );
         lp.setPflId  ( dataObject.getSaleId() );
+        lp.initValues(dco);
 
         LoadResult result = null;
         try( LoadContext lc = new LoadContext( getTaskContext(), lp, new AgrProvider() ) )
         {
-            result = LoadHandler.loadResult(lc, dco.e("XXI_DATAPACK"), s -> {});
+            result = LoadHandler.loadResult(lc, dco, dco.e("XXI_DATAPACK"), s -> {});
             loadOutcomeUnknown = result.getStatus() == LoadResult.Status.UNKNOWN;
             final String summarizeInfo = lc.makeSummarizeInfo() + result.describe();
 
