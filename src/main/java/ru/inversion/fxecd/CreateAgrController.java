@@ -33,6 +33,7 @@ import ru.inversion.utils.dco.IDco;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 import static ru.inversion.fxecd.LoaderController.g_finResList;
@@ -129,6 +130,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
     @FXML
     JInvButton delPartButton;
+
+    private boolean restoringModel;
 
     /* */
     final ParametersByName formParameters = new ParametersByName() {
@@ -266,17 +269,25 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
     }
 
+    private void acceptPortfolio(AgrModel target, PCDSale sale) {
+        if (sale == null || target != getDataObject())
+            return;
+        target.setSaleId(sale.getICDSALEID());
+        edNumPfl.setText(sale.getCCDSALENUM());
+    }
+
+    private void showPortfolioId(AgrModel model) {
+        Long id = model.getSaleId();
+        edNumPfl.setText(id == null || id == 0L ? S.EMPTY_STRING : id.toString());
+    }
+
     /** */
     private void onCreatePfl( ActionEvent unused ) {
         try {
 
-            CDSaleApp.showCreateCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy, new Consumer<PCDSale>() {
-                @Override
-                public void accept( PCDSale cdSale ) {
-                    edNumPfl.setText( cdSale.getCCDSALENUM());
-                    getDataObject().setSaleId( cdSale.getICDSALEID() );
-                }
-            });
+            final AgrModel target = getDataObject();
+            CDSaleApp.showCreateCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy,
+                    sale -> acceptPortfolio(target, sale));
         }
         catch( Throwable th ) {
             handleException(th);
@@ -289,12 +300,9 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
         try {
 
-            CDSaleApp.showChooseCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy, new Consumer< PCDSale >() {
-                @Override
-                public void accept( PCDSale cdSale ) {
-                    getDataObject().setSaleId(cdSale.getICDSALEID());
-                }
-            });
+            final AgrModel target = getDataObject();
+            CDSaleApp.showChooseCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy,
+                    sale -> acceptPortfolio(target, sale));
         }
         catch( Throwable th ) {
             handleException(th);
@@ -337,14 +345,38 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
                 final IDco dc = Dco.parseXml(f);
                 final AgrModel loaded = AgrModel.loadXml( dc );
 
-                setDataObject( loaded );
-
-                getFXEntity().resetBaseEntity( loaded );
-                refreshPartsPane();
+                restoreModel(loaded);
             }
         }
         catch ( Throwable th ) {
             handleException(th);
+        }
+    }
+
+    private void restoreModel(AgrModel loaded) {
+        // IDs belong to the imported model; labels and the system filter are UI state.
+        restoringModel = true;
+        try {
+            if (!Objects.equals(md2IdField.getValue(), loaded.getMdaId())) {
+                md1IdField.setValue(null);
+                md1NameField.setText(S.EMPTY_STRING);
+                md2NameField.setText(S.EMPTY_STRING);
+            }
+            if (!Objects.equals(cusIdField.getValue(), loaded.getCusId()))
+                cusNameField.setText(S.EMPTY_STRING);
+            if (!Objects.equals(goalIdField.getValue(), loaded.getGoalId()))
+                goalNameField.setText(S.EMPTY_STRING);
+
+            pflHBox.setDisable(false);
+            curField.setDisable(false);
+            goalIdField.setDisable(false);
+
+            setDataObject(loaded);
+            getFXEntity().resetBaseEntity(loaded);
+            showPortfolioId(loaded);
+            refreshPartsPane();
+        } finally {
+            restoringModel = false;
         }
     }
 
@@ -387,12 +419,23 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
             @Override
             public void changed(ObservableValue observable, PMd2 oldValue, PMd2 newValue) {
 
-                if( newValue == null )
+                if (restoringModel)
+                    return; // A programmatic model replacement must not apply product defaults.
+
+                if (newValue == null) {
+                    if (pflHBox.isDisable())
+                        showPortfolioId(getDataObject());
+                    pflHBox.setDisable(false);
+                    curField.setDisable(false);
+                    goalIdField.setDisable(false);
                     return;
+                }
 
                 String aCase = newValue.getCASE();
-                pflHBox.setDisable( aCase != null );
-                if( aCase != null )
+                if (aCase == null && pflHBox.isDisable())
+                    showPortfolioId(getDataObject());
+                pflHBox.setDisable(aCase != null);
+                if (aCase != null)
                     edNumPfl.setText(aCase);
 
                 String cur = newValue.getCMDACURISO();

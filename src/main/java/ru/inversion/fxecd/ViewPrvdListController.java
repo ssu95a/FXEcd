@@ -76,7 +76,10 @@ public class ViewPrvdListController extends JInvFXBrowserController
     private void prvdPrefs( ActionEvent e ) {
         try {
 
-            final String prvdId = dsPrvdList.getCurrentRow().getIdentifier();
+            final IEcdProvider selected = dsPrvdList.getCurrentRow();
+            if (selected == null)
+                return;
+            final String prvdId = selected.getIdentifier();
 
             if( prvdId != null )
                 new FXFormLauncher<>( getTaskContext (), getViewContext (), ViewI2IController.class, ECDBundles.ecdBundle() )

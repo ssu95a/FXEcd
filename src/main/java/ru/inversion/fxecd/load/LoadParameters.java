@@ -132,9 +132,8 @@ public class LoadParameters {
         return pflIdProperty == null ? null : pflIdProperty.getValue();
     }
     public void setPflId( Long v ) {
-        if( v == null )
-            pflIdProperty = null;
-        else
+        // A null value must not detach a previously bound property.
+        if (v != null || pflIdProperty != null)
             pflIdProperty().set(v);
     }
     public JInvLongProperty pflIdProperty() {

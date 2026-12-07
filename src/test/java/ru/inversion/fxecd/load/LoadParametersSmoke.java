@@ -12,6 +12,11 @@ public final class LoadParametersSmoke {
         p.setAgrFile(Paths.get("input.xml"));
         p.setLogFile(Paths.get("output.log"));
         p.setPflId(42L);
+        javafx.beans.property.Property<Long> portfolio = p.pflIdProperty();
+        p.setPflId(null);
+        require(p.pflIdProperty() == portfolio && portfolio.getValue() == null, "stable portfolio property");
+        p.setPflId(42L);
+        require(Long.valueOf(42L).equals(portfolio.getValue()), "existing portfolio binding");
         p.setDateBuy(LocalDate.of(2026, 12, 7));
         p.setFinResultParameters("101010101");
         p.makeWorkProperty().set(true);

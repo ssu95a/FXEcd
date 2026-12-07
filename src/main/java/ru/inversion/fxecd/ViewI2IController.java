@@ -5,6 +5,7 @@ import javafx.scene.control.Separator;
 import ru.inversion.dataset.IDataSet;
 import ru.inversion.dataset.XXIDataSet;
 import ru.inversion.dataset.fx.DSFXAdapter;
+import ru.inversion.fxecd.provider.cda.CdaProvider;
 
 import ru.inversion.fx.form.*;
 import ru.inversion.fx.form.controls.*;
@@ -44,6 +45,8 @@ public class ViewI2IController extends JInvFXBrowserController
         comboboxCtlg.setLabel( labelCtlg );
         comboboxCtlg.getItems().addAll( EcdCtlgEnum.values() );
         comboboxCtlg.valueProperty().addListener(( observable, oldValue, newValue ) -> {
+            if (newValue == null)
+                return;
             dsECD_I2I.nativeQueryName( newValue.name());
             ECD_I2I.executeQuery();
         });
@@ -88,6 +91,8 @@ public class ViewI2IController extends JInvFXBrowserController
 
         switch (mode) {
             case VM_INS:
+                if (!canInsertMapping() || comboboxCtlg.getValue() == null)
+                    return;
                 p = new PI2I ();
                 p.setCltlgId( comboboxCtlg.getValue() );
                 break;
@@ -108,6 +113,15 @@ public class ViewI2IController extends JInvFXBrowserController
                 .show ();
     }
 
+    /** def.xml PI2I.insert has a literal CDA provider ID in both dialects. */
+    private boolean canInsertMapping() {
+        if (CdaProvider.PROVIDER_ID.equals(getInitParameter("CPROV_ID")))
+            return true;
+        Alerts.info(getViewContext(), "Настройка соответствий", "Вставка недоступна",
+                "Существующий SQL вставки поддерживает только поставщика CDA.");
+        return false;
+    }
+
     /** */
     private void doFormResult ( JInvFXFormController.FormReturnEnum ok, JInvFXFormController<PI2I> dctl )
     {
@@ -116,6 +130,8 @@ public class ViewI2IController extends JInvFXBrowserController
             switch (dctl.getFormMode ()) 
             {
                 case VM_INS:
+                    if (!canInsertMapping())
+                        return;
                     dsECD_I2I.insertRow (dctl.getDataObject (), IDataSet.InsertRowModeEnum.AFTER_CURRENT, true);
                     break;
                 case VM_EDIT:                
