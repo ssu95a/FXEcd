@@ -1,14 +1,8 @@
 package ru.inversion.fxecd.load;
 
-import javafx.application.Platform;
-import javafx.event.ActionEvent;
-import ru.inversion.fx.form.Alerts;
-import ru.inversion.fxecd.ECDBundles;
 import ru.inversion.fxecd.provider.IEcdProvider;
 import ru.inversion.tc.TaskContext;
 import ru.inversion.utils.S;
-import ru.inversion.utils.dco.Dco;
-import ru.inversion.utils.dco.IDco;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.function.Consumer;
+import java.util.Objects;
 
 /** */
 public class LoadContext implements AutoCloseable {
@@ -30,7 +24,10 @@ public class LoadContext implements AutoCloseable {
     final private IEcdProvider provider;
 
     /** Протокол для вывода процесса загрузки */
-    private PrintWriter log;
+    private final PrintWriter log;
+    private final Path logFile;
+    private boolean fileLog;
+    private boolean closed;
 
     /** Кол-во плохих договоров */
     private int badXmlCount = 0;
@@ -50,27 +47,50 @@ public class LoadContext implements AutoCloseable {
     /** */
     public LoadContext( TaskContext tc, LoadParameters parameters, IEcdProvider provider ) {
 
+        this.parameters = Objects.requireNonNull(parameters, "parameters");
+        this.provider   = provider;
+        this.logFile    = parameters.getLogFile();
         this.taskContext = tc == null ? new TaskContext() : tc;
         this.ownsTc      = tc == null;
 
-        this.parameters  = parameters;
-
-        this.provider    = provider;
-
-        initLogProtocol( );
+        try {
+            log = initLogProtocol();
+        } catch (RuntimeException | Error ex) {
+            if (ownsTc) {
+                try {
+                    taskContext.close();
+                } catch (RuntimeException | Error closeEx) {
+                    if (closeEx != ex)
+                        ex.addSuppressed(closeEx);
+                }
+            }
+            throw ex;
+        }
     }
 
     /** */
-    private void initLogProtocol( ) {
+    private PrintWriter initLogProtocol() {
+        if (logFile == null) {
+            // No protocol requested: each context owns its own discard writer.
+            return new PrintWriter(new Writer() {
+                @Override public void write(char[] cbuf, int off, int len) { }
+                @Override public void flush() { }
+                @Override public void close() { }
+            });
+        }
 
-        if( parameters.getLogFile() != null )
-        {
-            try {
-                log = new PrintWriter(parameters.getLogFile().toFile());
-            } catch( FileNotFoundException e ) {
-                e.printStackTrace();
-                log = new PrintWriter(System.out);
-            }
+        try {
+            PrintWriter writer = new PrintWriter(logFile.toFile());
+            fileLog = true;
+            return writer;
+        } catch (FileNotFoundException ex) {
+            ex.printStackTrace();
+            // Close the wrapper, but never close the process-wide console.
+            return new PrintWriter(new BufferedWriter(new OutputStreamWriter(System.out) {
+                @Override public void close() throws IOException {
+                    flush();
+                }
+            }));
         }
     }
 
@@ -103,7 +123,8 @@ public class LoadContext implements AutoCloseable {
 
     /** */
     void saveXml( String agrNum, String xml ) {
-        saveXml( agrNum, xml, parameters.getLogFile().getParent(), badXmlCount + okXmlCount );
+        saveXml( agrNum, xml, logFile == null ? null : logFile.getParent(),
+                 badXmlCount + okXmlCount );
     }
 
     /** */
@@ -111,6 +132,11 @@ public class LoadContext implements AutoCloseable {
 
     /** */
     private void saveXml( String agrNum, String xml, Path pathTo, int counter ) {
+
+        if (pathTo == null) {
+            log.println("Сохранение XML отключено: каталог не задан");
+            return;
+        }
 
         try {
 
@@ -167,9 +193,18 @@ public class LoadContext implements AutoCloseable {
     /** */
     @Override
     public void close() {
-        if( ownsTc )
-            taskContext.close();
-        log.close();
+        if (closed)
+            return;
+        closed = true;
+
+        // The writer is closed even when closing the owned context fails.
+        try (PrintWriter ignored = log) {
+            if (ownsTc)
+                taskContext.close();
+        } finally {
+            if (fileLog && log.checkError())
+                System.err.println("Ошибка записи протокола загрузки: " + logFile);
+        }
     }
 
     /** */
@@ -181,10 +216,17 @@ public class LoadContext implements AutoCloseable {
                 .append("успешно  : ").append(okXmlCount ).append('\n')
                 .append("с ошибкой: ").append(badXmlCount).append('\n');
 
-        if( parameters.getLogFile() != null )
-            sb.append("\nДетали загрузки выведены в лог файл: \n").append(parameters.getLogFile());
-        else
+        if (fileLog) {
+            if (log.checkError())
+                sb.append("\nОшибка записи протокола загрузки: \n").append(logFile);
+            else
+                sb.append("\nДетали загрузки выведены в лог файл: \n").append(logFile);
+        } else if (logFile != null) {
+            sb.append("\nНе удалось открыть лог файл: \n").append(logFile)
+              .append("\nПротокол загрузки направлен в System.out\n");
+        } else {
             sb.append("\nЛог загрузки отключен\n");
+        }
 
         return sb.toString();
     }
