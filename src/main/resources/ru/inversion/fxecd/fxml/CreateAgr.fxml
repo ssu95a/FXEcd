@@ -10,6 +10,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import org.controlsfx.control.CheckListView?>
 <?import ru.inversion.fx.form.controls.JInvBigDecimalField?>
@@ -27,7 +28,12 @@
 <?import ru.inversion.fx.form.controls.JInvTextField?>
 
 <?import ru.inversion.fx.form.controls.JInvIntegerField?>
-<JInvTabPane fx:id="agrEditorTabs" prefWidth="1120.0" xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.CreateAgrController">
+<StackPane xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.CreateAgrController">
+   <padding>
+      <Insets top="5.0" right="5.0" bottom="5.0" left="5.0" />
+   </padding>
+   <children>
+      <JInvTabPane fx:id="agrEditorTabs" prefWidth="1120.0">
    <tabs>
       <Tab closable="false" text="%AGR_DATA">
          <content>
@@ -42,7 +48,7 @@
                   <RowConstraints />
                </rowConstraints>
                <children>
-                  <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%AGR" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                  <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%AGR" maxHeight="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.valignment="TOP">
                      <content>
                         <GridPane hgap="6.0" vgap="5.0">
                           <columnConstraints>
@@ -114,7 +120,7 @@
                         </GridPane>
                      </content>
                   </TitledPane>
-                   <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%LABEL_PARAMETERS" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                   <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%LABEL_PARAMETERS" maxHeight="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0" GridPane.valignment="TOP">
                      <content>
                         <GridPane hgap="5.0" vgap="5.0">
                           <columnConstraints>
@@ -244,4 +250,6 @@
          </content>
       </Tab>
    </tabs>
-</JInvTabPane>
+      </JInvTabPane>
+   </children>
+</StackPane>
