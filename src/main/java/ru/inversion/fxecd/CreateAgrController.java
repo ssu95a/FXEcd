@@ -20,6 +20,8 @@ import ru.inversion.fx.form.*;
 import ru.inversion.fx.form.action.JInvParallelAction;
 import ru.inversion.fx.form.controls.*;
 import ru.inversion.fx.form.controls.sheet.JInvPropertySheet;
+import ru.inversion.fx.form.lov.AbstractLovBase;
+import ru.inversion.fx.form.lov.ILov;
 import ru.inversion.fx.form.lov.JInvEntityLov;
 import ru.inversion.fxcdsale.CDSaleApp;
 import ru.inversion.fxcdsale.PCDSale;
@@ -36,10 +38,14 @@ import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
 
 import java.io.File;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import static ru.inversion.fxecd.LoaderController.g_finResList;
@@ -76,6 +82,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     @FXML
     JInvTextField cusNameField;
 
+    @FXML
+    JInvLongField pflIdField;
     @FXML
     JInvTextField edNumPfl;
 
@@ -123,10 +131,6 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
     @FXML
     JInvButton btCreatePfl;
-    @FXML
-    JInvButton btChoosePfl;
-    @FXML
-    JInvButton btClearPfl;
 
     @FXML
     JInvTabPane partsTabPane;
@@ -138,6 +142,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     JInvButton delPartButton;
 
     private boolean restoringModel;
+    private PortfolioLov portfolioLov;
+    private String portfolioCase;
 
     /* */
     final ParametersByName formParameters = new ParametersByName() {
@@ -268,60 +274,149 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         ActionFactory.initButton( loadXmlButton, loadXmlButton.getType(), this::loadXml );
 
         ActionFactory.initButton( btCreatePfl, btCreatePfl.getType(), this::onCreatePfl );
-        ActionFactory.initButton( btChoosePfl, btChoosePfl.getType(), this::onChoosePfl );
-        ActionFactory.initButton( btClearPfl , btClearPfl. getType(), this::onClearPfl  );
 
         initPartsPane();
 
     }
 
-    private void acceptPortfolio(AgrModel target, PCDSale sale) {
-        if (sale == null || target != getDataObject() || pflHBox.isDisable())
-            return;
-        target.setSaleId(sale.getICDSALEID());
-        edNumPfl.setText(sale.getCCDSALENUM());
+    // Same view and sale type as ChooseCDSaleController.
+    // The form owns its TaskContext; this method owns only JDBC query resources.
+    private String lookupPortfolioName(Long id) {
+        try (PreparedStatement ps = getTaskContext().getConnection().prepareStatement(
+                "SELECT CCDSALENUM FROM V_CDSALE WHERE ICDSALEID = ? AND ICDSALETYPE = ?")) {
+            ps.setLong(1, id);
+            ps.setInt(2, SaleTypeEnum.Buy.toInt());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next())
+                    return null;
+                String name = rs.getString(1);
+                if (rs.next())
+                    throw new IllegalStateException("Неоднозначный ID портфеля: " + id);
+                return name == null ? S.EMPTY_STRING : name;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Ошибка проверки портфеля " + id, ex);
+        }
     }
 
-    private void showPortfolioId(AgrModel model) {
-        Long id = model.getSaleId();
-        edNumPfl.setText(id == null || id == 0L ? S.EMPTY_STRING : id.toString());
+    private void showPortfolioName(Long id, String name) {
+        edNumPfl.setText((id == null || id == 0L) && portfolioCase != null
+                ? portfolioCase : name);
+    }
+
+    private boolean acceptPortfolio(AgrModel target, PCDSale sale) {
+        if (sale == null || target != getDataObject() || pflHBox.isDisabled()
+                || loading || loadCommitted)
+            return false;
+        Long id = sale.getICDSALEID();
+        String name = id == null || id <= 0L ? null : lookupPortfolioName(id);
+        if (name == null) {
+            Alerts.info(getViewContext(), "Портфель", "Недопустимый портфель",
+                    "Портфель покупки не найден: " + id);
+            return false;
+        }
+
+        // Update the field even when the LOV already holds the chosen ID.
+        portfolioLov.setValue(id);
+        pflIdField.setValue(id);
+        showPortfolioName(id, name);
+        return true;
+    }
+
+    private final class PortfolioLov extends AbstractLovBase<Long> {
+        PortfolioLov() {
+            setTitle("Выбор портфеля");
+            setCheck(this::checkPortfolio);
+        }
+
+        @Override
+        public void showChoiceList(ViewContext vc, String filterString,
+                                   BiConsumer<Boolean, ILov<Long>> callback) {
+            final AgrModel target = getDataObject();
+            // The corporate API reports successful choices only, not cancellation.
+            CDSaleApp.showChooseCDSale(vc, CreateAgrController.this.getTaskContext(),
+                    SaleTypeEnum.Buy, (Consumer<PCDSale>) sale -> {
+                        boolean accepted = false;
+                        try {
+                            accepted = acceptPortfolio(target, sale);
+                        } catch (Throwable ex) {
+                            handleException(ex);
+                        }
+                        if (callback != null)
+                            callback.accept(accepted, this);
+                    });
+        }
+
+        @Override
+        public boolean checkValue(Long id) {
+            return checkPortfolio(id, true);
+        }
+
+        @Override
+        public boolean checkValue(Long id, boolean doSetValue) {
+            // Validate imported and edited values even if the LOV has a cached ID.
+            return checkPortfolio(id, doSetValue);
+        }
+
+        private boolean checkPortfolio(Long id, Boolean doSetValue) {
+            boolean empty = id == null || id == 0L;
+            String name = empty ? S.EMPTY_STRING : id < 0L ? null : lookupPortfolioName(id);
+            if (name == null) {
+                if (Boolean.TRUE.equals(doSetValue))
+                    edNumPfl.setText(S.EMPTY_STRING);
+                // Keep the invalid imported/typed ID visible for correction.
+                return false;
+            }
+            if (Boolean.TRUE.equals(doSetValue)) {
+                setValue(id);
+                showPortfolioName(id, name);
+            }
+            return true;
+        }
+    }
+
+    private boolean verifyPortfolio(Long id) {
+        try {
+            if (portfolioLov.checkValue(id, true))
+                return true;
+        } catch (RuntimeException ex) {
+            edNumPfl.setText(S.EMPTY_STRING);
+            handleException(ex);
+            return false;
+        }
+        Alerts.info(getViewContext(), "Портфель", "Недопустимый портфель",
+                "Портфель покупки с ID " + id + " не найден. Исправьте ID или очистите поле."
+                + (pflHBox.isDisabled() ? " Выбор ограничен макетом." : ""));
+        if (!pflHBox.isDisabled())
+            pflIdField.requestFocus();
+        return false;
+    }
+
+    private void refreshPortfolioName() {
+        edNumPfl.setText(S.EMPTY_STRING);
+        try {
+            portfolioLov.checkValue(pflIdField.getValue(), true);
+        } catch (RuntimeException ex) {
+            handleException(ex);
+        }
     }
 
     /** */
-    private void onCreatePfl( ActionEvent unused ) {
+    private void onCreatePfl(ActionEvent unused) {
         try {
-
             final AgrModel target = getDataObject();
             CDSaleApp.showCreateCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy,
-                    (Consumer<PCDSale>) sale -> acceptPortfolio(target, sale));
-        }
-        catch( Throwable th ) {
+                    (Consumer<PCDSale>) sale -> {
+                        try {
+                            acceptPortfolio(target, sale);
+                        } catch (Throwable ex) {
+                            handleException(ex);
+                        }
+                    });
+        } catch (Throwable th) {
             handleException(th);
         }
     }
-
-
-    /** */
-    private void onChoosePfl( ActionEvent event ) {
-
-        try {
-
-            final AgrModel target = getDataObject();
-            CDSaleApp.showChooseCDSale(getViewContext(), getTaskContext(), SaleTypeEnum.Buy,
-                    (Consumer<PCDSale>) sale -> acceptPortfolio(target, sale));
-        }
-        catch( Throwable th ) {
-            handleException(th);
-        }
-    }
-
-
-    /** */
-    private void onClearPfl( ActionEvent event ) {
-        getDataObject().setSaleId(0L);
-        edNumPfl.setText ( S.EMPTY_STRING);
-    }
-
 
     /** */
     private void saveXml(ActionEvent e) {
@@ -331,6 +426,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         if( f != null )
         {
             getFXEntity().commit();
+            if (!verifyPortfolio(getDataObject().getSaleId()))
+                return;
 
             IDco dc = new Dco("XXI_DATA_PARK");
 
@@ -373,29 +470,32 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
             if (!Objects.equals(goalIdField.getValue(), loaded.getGoalId()))
                 goalNameField.setText(S.EMPTY_STRING);
 
+            portfolioCase = null;
+            edNumPfl.setText(S.EMPTY_STRING);
             pflHBox.setDisable(false);
             curField.setDisable(false);
             goalIdField.setDisable(false);
 
             setDataObject(loaded);
             getFXEntity().resetBaseEntity(loaded);
-            showPortfolioId(loaded);
-            // Reuse already resolved LOV metadata only; do not query or overwrite imported fields.
+            // Reuse resolved product metadata without overwriting imported fields.
             if (md2IdField.getLOV() instanceof JInvEntityLov) {
                 JInvEntityLov<PMd2, Long> lov = (JInvEntityLov) md2IdField.getLOV();
                 PMd2 product = lov.entityValueProperty().getValue();
                 if (product != null && Objects.equals(product.getIMDANUM(), loaded.getMdaId())) {
-                    pflHBox.setDisable(product.getCASE() != null);
+                    portfolioCase = product.getCASE();
+                    pflHBox.setDisable(portfolioCase != null);
                     curField.setDisable(product.getCMDACURISO() != null);
                     goalIdField.setDisable(product.getIMDAPURPOSE() != null);
-                    if (product.getCASE() != null && (loaded.getSaleId() == null || loaded.getSaleId() == 0L))
-                        edNumPfl.setText(product.getCASE());
                 }
             }
             refreshPartsPane();
         } finally {
             restoringModel = false;
         }
+
+        // Programmatic FXEntity replacement does not guarantee LOV validation.
+        verifyPortfolio(loaded.getSaleId());
     }
 
     private <V> void bind( String name, Property<V> editorProperty ) {
@@ -426,6 +526,13 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
     private void initLovs()
     {
+        portfolioLov = new PortfolioLov();
+        pflIdField.setLOV(portfolioLov, true);
+        pflIdField.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (!Objects.equals(newValue, portfolioLov.getValue()))
+                edNumPfl.setText(S.EMPTY_STRING);
+        });
+
         JInvEntityLov<PMd2,Long> md2Lov = (JInvEntityLov)md2IdField.getLOV();
         md2Lov.setParameters( formParameters );
         md2Lov.bindControl( md2NameField, m->m.getTEMPNAME() );
@@ -441,20 +548,16 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
                     return; // A programmatic model replacement must not apply product defaults.
 
                 if (newValue == null) {
-                    if (pflHBox.isDisable())
-                        showPortfolioId(getDataObject());
+                    portfolioCase = null;
                     pflHBox.setDisable(false);
                     curField.setDisable(false);
                     goalIdField.setDisable(false);
+                    refreshPortfolioName();
                     return;
                 }
 
-                String aCase = newValue.getCASE();
-                if (aCase == null && pflHBox.isDisable())
-                    showPortfolioId(getDataObject());
-                pflHBox.setDisable(aCase != null);
-                if (aCase != null)
-                    edNumPfl.setText(aCase);
+                portfolioCase = newValue.getCASE();
+                pflHBox.setDisable(portfolioCase != null);
 
                 String cur = newValue.getCMDACURISO();
 
@@ -476,6 +579,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
 
                 if( md1IdField.getValue() == null )
                     md1IdField.setValue( newValue.getIMD2NUMSYS() );
+
+                refreshPortfolioName();
             }
         });
 
@@ -529,6 +634,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         // controls, FXEntity or the mutable agreement model.
         getFXEntity().commit();
         final AgrModel model = getDataObject();
+        if (!verifyPortfolio(model.getSaleId()))
+            return false;
         final AgrProvider provider = new AgrProvider(model);
         final LoadParameters parameters = new LoadParameters();
         parameters.setFinResultParameters(getFinResult());

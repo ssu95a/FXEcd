@@ -104,13 +104,10 @@
 
                                <HBox fx:id="pflHBox" alignment="CENTER_LEFT" spacing="6.0" GridPane.columnSpan="5" GridPane.rowIndex="7">
                                    <JInvLabel fx:id="lbNumPfl" text="%LABEL_SALE" minWidth="132.0" />
-                                   <JInvTextField fx:id="edNumPfl" prefColumnCount="10" HBox.hgrow="ALWAYS" editable="false" focusTraversable="false"/>
+                                   <JInvLongField fx:id="pflIdField" fieldName="saleId" prefWidth="115.0" maxWidth="115.0" validateFromLOV="true" />
+                                   <JInvTextField fx:id="edNumPfl" prefColumnCount="10" HBox.hgrow="ALWAYS" editable="false" focusTraversable="false" />
                                    <!--                        toolTipText="%PFL_CREATE_TOOLTIP" -->
                                    <JInvButton fx:id="btCreatePfl" type="CREATE" />
-                                   <!--                        toolTipText="%PFL_CREATE_BY_TOOLTIP" -->
-                                   <JInvButton fx:id="btChoosePfl" type="BOOK_PEN" />
-                                   <!--                        toolTipText="%PFL_CLEAR_TOOLTIP" -->
-                                   <JInvButton fx:id="btClearPfl" type="CLEAR" />
                                </HBox>
 
                            </children>
