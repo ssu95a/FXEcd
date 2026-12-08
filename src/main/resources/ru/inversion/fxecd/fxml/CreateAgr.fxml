@@ -231,8 +231,8 @@
                       <JInvButton fx:id="addPartButton" type="ADD" />
                       <JInvButton fx:id="delPartButton" type="DELETE" />
                       <Region maxHeight="1" visible="false" HBox.hgrow="ALWAYS" />
-                      <JInvButton fx:id="btOK" />
-                      <JInvButton fx:id="btCancel" cancelButton="true" />
+                      <JInvButton fx:id="btOK" minWidth="80.0" prefWidth="80.0" maxWidth="80.0" />
+                      <JInvButton fx:id="btCancel" minWidth="80.0" prefWidth="80.0" maxWidth="80.0" cancelButton="true" />
                     </children>
                      <padding>
                         <Insets top="3.0" />
