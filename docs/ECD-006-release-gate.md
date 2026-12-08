@@ -83,3 +83,26 @@ A link probe may be skipped if Windows does not permit link creation.
 An unknown transaction outcome must not be retried automatically. The form-level
 guard is not a durable cross-session idempotency mechanism. Do not claim production
 readiness or merge to main solely on the basis of compilation and isolated smokes.
+
+
+## ECD-007D — Dedicated loading TaskContext
+
+User-confirmed contract: every form has its own TaskContext, and each loading
+operation uses a separate TaskContext. All application-created TaskContext
+instances must be scoped with try-with-resources.
+
+Both controllers now explicitly acquire a dedicated loading TaskContext in the
+execution method (inside the worker for file import), then acquire LoadContext
+as the second resource. Close order: LoadContext, TaskContext. LoadContext
+borrows a non-null context and never creates or closes one. Passing null to
+its constructor is no longer supported; no provider SPI signatures change.
+The existing autoCommit=false gate, per-contract commit/rollback policy and
+same-session ECD_RET read are retained.
+
+Implementation does not by itself prove that the configured connection provider
+returns independent physical database sessions or that the new session inherits
+the required business/session settings. Verify those in the real environment.
+
+User evidence before this change: ECD-007A 10/10, ECD-007B 11/14,
+ECD-007C 15/15. Re-run import after switching to a dedicated context.
+Full build and runtime verification of this change remain PENDING.

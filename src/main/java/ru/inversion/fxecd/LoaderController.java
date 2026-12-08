@@ -317,10 +317,11 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
     }
 
     /** */
-    private void onStart(TaskContext tc, LoadParameters parameters, IEcdProvider provider, IDco dco) {
+    private void onStart(LoadParameters parameters, IEcdProvider provider, IDco dco) {
         final AtomicReference<String> current = new AtomicReference<>();
         final AtomicBoolean updateQueued = new AtomicBoolean();
-        try (LoadContext lc = new LoadContext(tc, parameters, provider)) {
+        try (TaskContext tc = new TaskContext();
+             LoadContext lc = new LoadContext(tc, parameters, provider)) {
             final LoadResult result = LoadHandler.loadResult(lc, dco, dco.e("XXI_DATAPACK"), s -> {
                 current.set(s);
                 if (updateQueued.compareAndSet(false, true))
@@ -374,13 +375,12 @@ public class LoaderController extends JInvFXFormController<LoadParameters>
             providerSettings.getParameters(dco);
         // Ensure the server subtree exists before handing the document to the worker.
         dco.e("XXI_DATAPACK");
-        final TaskContext tc = getTaskContext();
 
         loading = true;
         progressBar.setProgress(-1);
         try {
             final JInvParallelAction action = new JInvParallelAction(
-                    e -> onStart(tc, parameters, provider, dco), this);
+                    e -> onStart(parameters, provider, dco), this);
             action.handle();
         } catch (RuntimeException | Error ex) {
             loading = false;

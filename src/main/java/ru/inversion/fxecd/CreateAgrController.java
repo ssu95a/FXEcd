@@ -26,6 +26,7 @@ import ru.inversion.fxecd.load.LoadHandler;
 import ru.inversion.fxecd.load.LoadParameters;
 import ru.inversion.fxecd.load.LoadResult;
 import ru.inversion.fxecd.provider.agr.AgrProvider;
+import ru.inversion.tc.TaskContext;
 import ru.inversion.utils.S;
 import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
@@ -521,7 +522,8 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
         lp.initValues(dco);
 
         LoadResult result = null;
-        try( LoadContext lc = new LoadContext( getTaskContext(), lp, new AgrProvider() ) )
+        try (TaskContext tc = new TaskContext();
+             LoadContext lc = new LoadContext(tc, lp, new AgrProvider()))
         {
             result = LoadHandler.loadResult(lc, dco, dco.e("XXI_DATAPACK"), s -> {});
             loadOutcomeUnknown = result.getStatus() == LoadResult.Status.UNKNOWN;

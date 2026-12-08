@@ -18,7 +18,6 @@ import java.util.Objects;
 public class LoadContext implements AutoCloseable {
 
     final private TaskContext taskContext;
-    final private boolean ownsTc;
     /** */
     final private LoadParameters parameters;
 
@@ -47,29 +46,18 @@ public class LoadContext implements AutoCloseable {
     /** */
     final static public char[] badChars = { File.pathSeparatorChar,  File.separatorChar, '/', '\\', ':' };
 
-    /** */
+    /**
+     * Borrows the dedicated loading TaskContext. Its caller owns and closes it
+     * with try-with-resources, after this LoadContext has closed its protocol.
+     */
     public LoadContext( TaskContext tc, LoadParameters parameters, IEcdProvider provider ) {
 
         this.parameters = Objects.requireNonNull(parameters, "parameters");
         this.provider   = provider;
         this.logFile    = parameters.getLogFile();
         validateLogTarget(parameters.getAgrFile(), logFile);
-        this.taskContext = tc == null ? new TaskContext() : tc;
-        this.ownsTc      = tc == null;
-
-        try {
-            log = initLogProtocol();
-        } catch (RuntimeException | Error ex) {
-            if (ownsTc) {
-                try {
-                    taskContext.close();
-                } catch (RuntimeException | Error closeEx) {
-                    if (closeEx != ex)
-                        ex.addSuppressed(closeEx);
-                }
-            }
-            throw ex;
-        }
+        this.taskContext = Objects.requireNonNull(tc, "taskContext");
+        log = initLogProtocol();
     }
 
     /** Reject a log target that aliases the input before opening a truncating writer. */
@@ -227,10 +215,9 @@ public class LoadContext implements AutoCloseable {
             return;
         closed = true;
 
-        // The writer is closed even when closing the owned context fails.
-        try (PrintWriter ignored = log) {
-            if (ownsTc)
-                taskContext.close();
+        // The caller closes the borrowed TaskContext independently.
+        try {
+            log.close();
         } finally {
             if (fileLog && log.checkError())
                 System.err.println("Ошибка записи протокола загрузки: " + logFile);
