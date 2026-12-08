@@ -27,7 +27,7 @@
 <?import ru.inversion.fx.form.controls.JInvTextField?>
 
 <?import ru.inversion.fx.form.controls.JInvIntegerField?>
-<JInvTabPane prefWidth="1120.0" xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.CreateAgrController">
+<JInvTabPane fx:id="agrEditorTabs" prefWidth="1120.0" xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.CreateAgrController">
    <tabs>
       <Tab closable="false" text="%AGR_DATA">
          <content>
