@@ -46,7 +46,7 @@
                   <RowConstraints />
                </rowConstraints>
                <children>
-                  <TitledPane animated="false" collapsible="false" text="%AGR" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.rowSpan="2" GridPane.valignment="TOP">
+                  <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%AGR" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.rowSpan="2" GridPane.valignment="TOP">
                      <content>
                         <GridPane hgap="5.0" vgap="5.0">
                           <columnConstraints>
@@ -124,7 +124,7 @@
                         </GridPane>
                      </content>
                   </TitledPane>
-                   <TitledPane alignment="TOP_LEFT" animated="false" collapsible="false" prefHeight="200.0" prefWidth="200.0" GridPane.columnIndex="1" GridPane.valignment="TOP" GridPane.vgrow="ALWAYS">
+                   <TitledPane alignment="TOP_LEFT" animated="false" collapsible="false" focusTraversable="false" prefHeight="200.0" prefWidth="200.0" GridPane.columnIndex="1" GridPane.valignment="TOP" GridPane.vgrow="ALWAYS">
                      <content>
                         <GridPane hgap="5.0" vgap="5.0">
                           <columnConstraints>
@@ -143,14 +143,14 @@
                           </rowConstraints>
                            <children>
 
-                              <JInvLabel text="%LABEL_DATA_DELIVERY" GridPane.rowIndex="2" />
-                              <JInvCalendar fx:id="acceptDateCalendar" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-
                               <JInvLabel text="%LABEL_MONTHLY_PAYMENT_SHORT" />
                               <JInvMoneyField fx:id="monthlySumField" GridPane.columnIndex="1" />
 
                                <JInvLabel text="%LABEL_SUM_AGR" GridPane.rowIndex="1" />
                                <JInvMoneyField fx:id="agrSumField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                              <JInvLabel text="%LABEL_DATA_DELIVERY" GridPane.rowIndex="2" />
+                              <JInvCalendar fx:id="acceptDateCalendar" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
                                <JInvLabel text="%LABEL_DATE_SIGN" GridPane.rowIndex="3" />
                                <JInvCalendar fx:id="dateSignCalendar" GridPane.columnIndex="1" GridPane.rowIndex="3" />
@@ -161,7 +161,7 @@
                                <JInvLabel text="%LABEL_FIRST_END" GridPane.rowIndex="5" />
                                <JInvCalendar fx:id="firstEndCalendar" GridPane.columnIndex="1" GridPane.rowIndex="5" />
 
-                               <TitledPane animated="false" collapsible="false" text="%LABEL_PERIOD"
+                               <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%LABEL_PERIOD"
                                            GridPane.columnSpan="2" GridPane.hgrow="ALWAYS" GridPane.rowIndex="6">
                                    <content>
                                        <HBox spacing="5.0">
@@ -188,7 +188,7 @@
                    </TitledPane>
                   <AnchorPane GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" GridPane.rowSpan="4" GridPane.valignment="TOP" GridPane.vgrow="ALWAYS">
                      <children>
-                        <TitledPane animated="false" collapsible="false" text="%PART" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                        <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%PART" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                            <content>
                                 <JInvTabPane fx:id="partsTabPane" VBox.vgrow="ALWAYS" />
                            </content>
@@ -196,7 +196,7 @@
                      </children>
                   </AnchorPane>
 
-                  <TitledPane animated="false" collapsible="false" text="%LABEL_OBTAIN" GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.valignment="TOP">
+                  <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%LABEL_OBTAIN" GridPane.columnIndex="1" GridPane.rowIndex="2" GridPane.valignment="TOP">
 
                       <content>
                         <GridPane hgap="5.0" vgap="5.0">
@@ -224,7 +224,7 @@
                      </content>
                   </TitledPane>
 
-                  <TitledPane animated="false" collapsible="false" prefHeight="200.0" prefWidth="220.0" text="%FINRES" GridPane.columnIndex="1" GridPane.rowIndex="3">
+                  <TitledPane animated="false" collapsible="false" focusTraversable="false" prefHeight="200.0" prefWidth="220.0" text="%FINRES" GridPane.columnIndex="1" GridPane.rowIndex="3">
                      <content>
                         <CheckListView fx:id="finResultCheckList" />
                      </content>
@@ -232,7 +232,7 @@
                   <AnchorPane GridPane.columnIndex="1" GridPane.rowIndex="4" GridPane.valignment="TOP" GridPane.vgrow="ALWAYS">
                      <children>
       
-                        <TitledPane animated="false" collapsible="false" text="%LABEL_NOTE" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                        <TitledPane animated="false" collapsible="false" focusTraversable="false" text="%LABEL_NOTE" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                            <content>
                               <JInvTextArea fx:id="noteArea" prefColumnCount="20" prefRowCount="4" fieldName="note"/>
                            </content>

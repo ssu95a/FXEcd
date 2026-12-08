@@ -28,7 +28,7 @@
         <JInvLabel fx:id="lblCI_ID" text="%CI_ID" GridPane.columnIndex="0" GridPane.rowIndex="1" />
         <JInvTextField fx:id="CI_ID" fieldName="CI_ID" prefColumnCount="3" GridPane.columnIndex="1" GridPane.rowIndex="1" />
         <JInvLabel fx:id="lblCNAME" text="%CNAME" GridPane.columnIndex="2" GridPane.rowIndex="1" />
-        <JInvTextField fx:id="CNAME" fieldName="CNAME" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+        <JInvTextField fx:id="CNAME" editable="false" focusTraversable="false" fieldName="CNAME" GridPane.columnIndex="3" GridPane.rowIndex="1" />
     </GridPane>
 <ButtonBar buttonMinWidth="80.0">
 <buttons>
