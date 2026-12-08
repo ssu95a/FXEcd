@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.control.ToggleGroup?>
@@ -175,17 +176,7 @@
                               GridPane.columnIndex="0" GridPane.rowIndex="1"
                               GridPane.hgrow="ALWAYS" GridPane.vgrow="ALWAYS">
                      <content>
-                        <VBox spacing="5.0">
-                           <children>
-                              <HBox alignment="CENTER_LEFT" spacing="5.0">
-                                 <children>
-                                    <JInvButton fx:id="addPartButton" type="ADD" />
-                                    <JInvButton fx:id="delPartButton" type="DELETE" />
-                                 </children>
-                              </HBox>
-                              <JInvTabPane fx:id="partsTabPane" minHeight="160.0" VBox.vgrow="ALWAYS" />
-                           </children>
-                        </VBox>
+                        <JInvTabPane fx:id="partsTabPane" minHeight="160.0" />
                      </content>
                   </TitledPane>
 
@@ -236,6 +227,9 @@
                     <children>
                       <JInvButton fx:id="saveXmlButton" type="SAVE_FILE" />
                       <JInvButton fx:id="loadXmlButton" type="OPEN_FILE" />
+                      <Separator orientation="VERTICAL" />
+                      <JInvButton fx:id="addPartButton" type="ADD" />
+                      <JInvButton fx:id="delPartButton" type="DELETE" />
                       <Region maxHeight="1" visible="false" HBox.hgrow="ALWAYS" />
                       <JInvButton fx:id="btOK" />
                       <JInvButton fx:id="btCancel" cancelButton="true" />
