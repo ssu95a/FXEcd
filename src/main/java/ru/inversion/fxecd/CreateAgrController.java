@@ -5,15 +5,19 @@ import javafx.beans.property.Property;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.control.Tab;
 import javafx.scene.layout.HBox;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import org.controlsfx.control.CheckListView;
 import org.controlsfx.control.IndexedCheckModel;
 import org.controlsfx.control.PropertySheet;
 import ru.inversion.bicomp.util.RootWindowUtil;
 import ru.inversion.dataset.ParametersByName;
 import ru.inversion.fx.form.*;
+import ru.inversion.fx.form.action.JInvParallelAction;
 import ru.inversion.fx.form.controls.*;
 import ru.inversion.fx.form.controls.sheet.JInvPropertySheet;
 import ru.inversion.fx.form.lov.JInvEntityLov;
@@ -35,6 +39,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import static ru.inversion.fxecd.LoaderController.g_finResList;
@@ -497,58 +502,158 @@ public class CreateAgrController extends JInvFXFormController<AgrModel>
     }
 
     private boolean loadOutcomeUnknown;
+    private boolean loading;
+    private boolean loadCommitted;
+
+    // Do not let the framework close or kill the form session while the separate
+    // loading session is executing a database operation.
+    private final EventHandler<WindowEvent> savingCloseGuard = event -> {
+        if (loading)
+            event.consume();
+    };
 
     @Override
     protected boolean onOK() {
+        // Programmatic RET_OK closes through the framework and may reenter onOK.
+        if (loadCommitted)
+            return true;
+        if (loading)
+            return false;
         if (loadOutcomeUnknown) {
-            Alerts.info(getViewContext(), "Загрузка договора", "Результат неизвестен", "Не повторяйте загрузку до проверки БД.");
+            Alerts.info(getViewContext(), "Загрузка договора", "Результат неизвестен",
+                    "Не повторяйте загрузку до проверки БД.");
             return false;
         }
+
+        // Capture the form state on the FX thread. The worker must not read
+        // controls, FXEntity or the mutable agreement model.
         getFXEntity().commit();
-        return load();
-    }
+        final AgrModel model = getDataObject();
+        final AgrProvider provider = new AgrProvider(model);
+        final LoadParameters parameters = new LoadParameters();
+        parameters.setFinResultParameters(getFinResult());
+        parameters.setDateBuy(acceptDateCalendar.getValue());
+        parameters.setPflId(model.getSaleId());
 
+        final IDco options = new Dco("X");
+        parameters.initValues(options);
+        final IDco payload = options.e("XXI_DATAPACK");
+        final Window window = Objects.requireNonNull(getViewContext().getWindow(), "form window");
 
-    /** */
-    private boolean load( )
-    {
-        IDco dco = new Dco("X");
+        final AtomicBoolean entered = new AtomicBoolean();
+        final JInvParallelAction action = new JInvParallelAction(event -> {
+            entered.set(true);
+            load(parameters, provider, options, payload, window);
+        }, this);
 
-        LoadParameters lp = new LoadParameters();
-        lp.setFinResultParameters( getFinResult() );
-        lp.setAgr( getDataObject() );
-        lp.setDateBuy( acceptDateCalendar.getValue() );
-        lp.setPflId  ( dataObject.getSaleId() );
-        lp.initValues(dco);
+        // JInvAction may report dispatch errors through its exception handler
+        // instead of throwing them from handle().
+        action.setExceptionHandler(error -> Platform.runLater(() -> {
+            if (!entered.get() && loading) {
+                try {
+                    removeWaitAction(action);
+                } finally {
+                    completeLoad(window, null, null, error);
+                }
+            } else {
+                handleException(error);
+            }
+        }));
 
-        LoadResult result = null;
-        try (TaskContext tc = new TaskContext();
-             LoadContext lc = new LoadContext(tc, lp, new AgrProvider()))
-        {
-            result = LoadHandler.loadResult(lc, dco, dco.e("XXI_DATAPACK"), s -> {});
-            loadOutcomeUnknown = result.getStatus() == LoadResult.Status.UNKNOWN;
-            final String summarizeInfo = lc.makeSummarizeInfo() + result.describe();
-
-            Platform.runLater ( ()->
-                    {
-                        Alerts.info(
-                                getViewContext(),
-                                ECDBundles.ecdBundle().getString("ECM_IMPORT_PANE_TITLE"),
-                                "Результаты загрузки",
-                                summarizeInfo
-                        );
-                    }
-            );
-
-            return result.isSingleCommitted();
-
-        } catch( Throwable th ) {
-            handleException(th);
-            // A cleanup/reporting failure cannot undo an already committed contract.
-            return result != null && result.isSingleCommitted();
+        loading = true;
+        window.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, savingCloseGuard);
+        try {
+            action.handle();
+        } catch (RuntimeException | Error ex) {
+            if (!entered.get()) {
+                try {
+                    removeWaitAction(action);
+                } finally {
+                    completeLoad(window, null, null, ex);
+                }
+            } else {
+                handleException(ex);
+            }
         }
+        // Keep the form open until the transaction outcome is known.
+        return false;
     }
 
+    private void load(LoadParameters parameters, AgrProvider provider,
+                      IDco options, IDco payload, Window window) {
+        LoadResult result = null;
+        String summary = null;
+        Throwable failure = null;
 
+        try {
+            if (Platform.isFxApplicationThread())
+                throw new IllegalStateException("Загрузка договора должна выполняться вне FX Application Thread");
+            try (TaskContext tc = new TaskContext();
+                 LoadContext lc = new LoadContext(tc, parameters, provider)) {
+                result = LoadHandler.loadResult(lc, options, payload, s -> {});
+                summary = lc.makeSummarizeInfo() + result.describe();
+            }
+        } catch (Throwable ex) {
+            failure = ex;
+        }
+
+        // Resources are closed before delivering the result to the UI.
+        final LoadResult completed = result;
+        final String message = summary;
+        final Throwable error = failure;
+        Platform.runLater(() -> completeAfterWait(window, completed, message, error));
+    }
+
+    private void completeAfterWait(Window window, LoadResult result, String summary, Throwable failure) {
+        if (getState() != StateEnum.WAIT) {
+            completeLoad(window, result, summary, failure);
+            return;
+        }
+
+        // The worker can enqueue its result before JInvAction removes WAIT.
+        // Wait for that transition instead of closing a still-busy controller.
+        stateProperty().addListener(new ChangeListener<StateEnum>() {
+            @Override
+            public void changed(ObservableValue<? extends StateEnum> observable,
+                                StateEnum oldState, StateEnum newState) {
+                if (newState != StateEnum.WAIT) {
+                    stateProperty().removeListener(this);
+                    Platform.runLater(() -> completeLoad(window, result, summary, failure));
+                }
+            }
+        });
+    }
+
+    private void completeLoad(Window window, LoadResult result, String summary, Throwable failure) {
+        if (!loading)
+            return;
+
+        // Record the confirmed result before reporting errors or closing.
+        loadCommitted = result != null && result.isSingleCommitted();
+        loadOutcomeUnknown = (result != null &&
+                (result.getStatus() == LoadResult.Status.UNKNOWN ||
+                 (!loadCommitted && result.getCommitted() > 0)))
+                || (result == null && failure instanceof Error);
+
+        try {
+            if (window.isShowing()) {
+                if (result != null) {
+                    String message = summary == null ? result.describe() : summary;
+                    if (failure != null)
+                        message += "\nОшибка завершения операции: " + failure;
+                    Alerts.info(getViewContext(),
+                            ECDBundles.ecdBundle().getString("ECM_IMPORT_PANE_TITLE"),
+                            "Результаты загрузки", message);
+                } else if (failure != null) {
+                    handleException(failure);
+                }
+            }
+        } finally {
+            loading = false;
+            window.removeEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, savingCloseGuard);
+        }
+
+        if (loadCommitted && window.isShowing())
+            close(FormReturnEnum.RET_OK);
+    }
 }
-

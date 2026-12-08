@@ -2,6 +2,7 @@ package ru.inversion.fxecd;
 
 import javafx.beans.property.Property;
 import ru.inversion.fx.form.FXEntity;
+import ru.inversion.fxecd.provider.agr.AgrProvider;
 import ru.inversion.utils.dco.Dco;
 import ru.inversion.utils.dco.IDco;
 
@@ -26,6 +27,7 @@ public final class AgrModelSmoke {
         checkHeaderBuffer();
         checkMappedFields();
         checkAmbiguousXml();
+        checkPreparedProvider();
         System.out.println( "AgrModelSmoke PASS" );
     }
 
@@ -226,6 +228,21 @@ public final class AgrModelSmoke {
             item.set(i);
         }
         expectRejected(body, "duplicate part amount");
+    }
+
+    private static void checkPreparedProvider() {
+        AgrModel model = new AgrModel();
+        model.setJurNum("before");
+        model.part(1).setSum(AgrModel.SumTypeEnum.debt, new BigDecimal("123.45"));
+        IDco expected = new Dco("XXI_DATA_PARK");
+        model.saveXml(expected);
+
+        AgrProvider provider = new AgrProvider(model);
+        model.setJurNum("after");
+        model.part(1).setSum(AgrModel.SumTypeEnum.debt, new BigDecimal("999"));
+
+        IDco actual = provider.getIterator(null, null).iterator().next();
+        require(expected.asXml().equals(actual.asXml()), "prepared provider XML snapshot");
     }
 
     private static void expectRejected(IDco document, String label) {

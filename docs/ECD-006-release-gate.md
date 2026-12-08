@@ -106,3 +106,19 @@ the required business/session settings. Verify those in the real environment.
 User evidence before this change: ECD-007A 10/10, ECD-007B 11/14,
 ECD-007C 15/15. Re-run import after switching to a dedicated context.
 Full build and runtime verification of this change remain PENDING.
+
+
+## ECD-007D follow-up — Manual save execution
+
+Manual save uses JInvParallelAction. onOK captures XML and parameters on the FX
+thread, returns false, and keeps the editor open while the worker runs. The
+worker acquires its own TaskContext and LoadContext using try-with-resources.
+A prepared AgrProvider carries the existing XML document, not a mutable AgrModel.
+Completion is delivered to the FX thread after WAIT, and closes with RET_OK only
+after a confirmed single commit. A reentrant onOK cannot repeat the operation.
+Close requests are blocked while the operation is pending; UNKNOWN blocks retry.
+
+Legacy JInvFore binaries are not available here. The exact action completion,
+stateProperty / close / exception-handler API and window-close behavior must be
+verified with the installed version. Manual server execution remains DEFERRED.
+The snapshot regression is included in AgrModelSmoke.

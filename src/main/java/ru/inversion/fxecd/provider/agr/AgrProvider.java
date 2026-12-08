@@ -10,12 +10,28 @@ import ru.inversion.utils.dco.IDco;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Iterator;
 
 public class AgrProvider implements IEcdProvider {
 
     public static final String name = "Inversion CDA form input Format";
     public static final String PROVIDER_ID = "AGR";
+
+    private final IDco prepared;
+
+    public AgrProvider() {
+        prepared = null;
+    }
+
+    /** Single-operation provider: capture XML before passing work to a worker. */
+    public AgrProvider(AgrModel agr) {
+        prepared = createDocument(Checks.Require.object(agr, "agr"));
+    }
+
+    private static IDco createDocument(AgrModel agr) {
+        final IDco dco = new Dco("XXI_DATA_PARK");
+        agr.saveXml(dco);
+        return dco;
+    }
 
     @Override
     public String getIdentifier() {
@@ -50,12 +66,11 @@ public class AgrProvider implements IEcdProvider {
     @Override
     public Iterable<IDco> getIterator( LoadContext context, IDco properties ) {
 
-        final AgrModel agr = Checks.Require.object( context.parameters().getAgr(), "agr" );
-        final IDco dco = new Dco("XXI_DATA_PARK");
+        if (prepared != null)
+            return Collections.singletonList(prepared);
 
-        agr.saveXml(dco);
-
-        return Collections.singletonList(dco);
+        final AgrModel agr = Checks.Require.object(context.parameters().getAgr(), "agr");
+        return Collections.singletonList(createDocument(agr));
     }
 
 }
