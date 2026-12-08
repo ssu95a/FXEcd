@@ -565,7 +565,7 @@ public class AgrModel {
             dc.e("cdaNote").cdata( getNote() );
 
 
-        dc.e("owd").set( isOwd() );
+        dc.e("owd").set( isOwd() ? 1 : 0 );
 
         for (DateTypeEnum e : DateTypeEnum.values())
         {

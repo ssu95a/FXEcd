@@ -26,6 +26,7 @@
 <?import ru.inversion.fx.form.controls.JInvTextField?>
 
 <?import ru.inversion.fx.form.controls.JInvIntegerField?>
+<?import javafx.scene.control.Separator?>
 <JInvTabPane prefWidth="1140.0" prefHeight="690.0" xmlns="http://javafx.com/javafx/8.0.111" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.inversion.fxecd.CreateAgrController">
    <tabs>
       <Tab closable="false" text="%AGR_DATA">
@@ -243,9 +244,9 @@
                     <children>
                       <JInvButton fx:id="saveXmlButton" type="SAVE_FILE" />
                       <JInvButton fx:id="loadXmlButton" type="OPEN_FILE" />
-                      <Region maxHeight="1" HBox.hgrow="ALWAYS" />
-                      <JInvButton fx:id="btnOk" minWidth="90.0" />
-                      <JInvButton fx:id="btnCancel" minWidth="90.0" cancelButton="true" />
+                      <Region maxHeight="1" visible="false" HBox.hgrow="ALWAYS" />
+                      <JInvButton fx:id="btOK" />
+                      <JInvButton fx:id="btCancel" cancelButton="true" />
                     </children>
                      <padding>
                         <Insets top="3.0" />
