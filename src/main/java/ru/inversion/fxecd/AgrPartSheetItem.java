@@ -72,12 +72,12 @@ public abstract class AgrPartSheetItem<T> implements PropertySheet.Item{
         AgrModel.RateTypeEnum[] rates = AgrModel.RateTypeEnum.values();
         //
         for( AgrModel.RateTypeEnum e : rates )
-            items.add( new AgrPartDecimalSheetItem( "2. Ставки", e.name(), part, () -> part.getRate(e), v -> part.setRate(e, v) ) );
+            items.add( new AgrPartDecimalSheetItem( "2. Ставки", e.toString(), part, () -> part.getRate(e), v -> part.setRate(e, v) ) );
 
         AgrModel.PenaltyTypeEnum[] penalties = {AgrModel.PenaltyTypeEnum.DEBT, AgrModel.PenaltyTypeEnum.PERCENT};
         //
         for( AgrModel.PenaltyTypeEnum e : penalties )
-            items.add( new AgrPartDecimalSheetItem( "3. Пени", e.name(), part, () -> part.getPenalty(e), v -> part.setPenalty(e, v) ) );
+            items.add( new AgrPartDecimalSheetItem( "3. Пени", e.toString(), part, () -> part.getPenalty(e), v -> part.setPenalty(e, v) ) );
 
         AgrModel.OverdueTypeEnum[] overdues = AgrModel.OverdueTypeEnum.values();
         //

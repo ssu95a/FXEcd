@@ -26,12 +26,12 @@ public class AgrPartDateSheetItem extends AgrPartSheetItem<LocalDate> {
 
     @Override
     public String getName() {
-        return dateType.toString();
+        return dateType == AgrModel.DateTypeEnum.end ? "Дата окончания договора" : dateType.toString();
     }
 
     @Override
     public String getDescription( ) {
-        return super.getDescription();
+        return dateType.toString();
     }
 
     @Override

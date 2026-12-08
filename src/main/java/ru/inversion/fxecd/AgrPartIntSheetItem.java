@@ -25,12 +25,17 @@ public class AgrPartIntSheetItem extends AgrPartSheetItem<Integer> {
 
     @Override
     public String getName() {
-        return overdueType.toString();
+        switch (overdueType) {
+            case days_of_delay: return "Дни просрочки основного долга";
+            case days_of_delay_percent: return "Дни просрочки процентов";
+            case days_of_del_prcnt_onovd: return "Дни просрочки % на просрочку";
+            default: return overdueType.toString();
+        }
     }
 
     @Override
     public String getDescription( ) {
-        return super.getDescription();
+        return overdueType.toString();
     }
 
     @Override

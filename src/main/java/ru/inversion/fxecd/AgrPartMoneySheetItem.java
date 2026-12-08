@@ -32,12 +32,20 @@ public class AgrPartMoneySheetItem extends AgrPartSheetItem<BigDecimal> {
 
     @Override
     public String getName() {
-        return sumType.toString();
+        switch (sumType) {
+            case overdue: return "Просроченная задолженность";
+            case current_procent: return "Текущие проценты";
+            case overdue_procent: return "Просроченные проценты";
+            case current_procent_on_overdue: return "Текущие % на просроченный долг";
+            case overdue_procent_on_overdue: return "Просроченные % на просроченный долг";
+            case debt: return "Сумма покупки основного долга";
+            default: return sumType.toString();
+        }
     }
 
     @Override
     public String getDescription() {
-        return super.getDescription();
+        return sumType.toString();
     }
 
     @Override
@@ -59,6 +67,7 @@ public class AgrPartMoneySheetItem extends AgrPartSheetItem<BigDecimal> {
 
         public MoneyEditor( PropertySheet.Item property ) {
             super( property, new JInvMoneyField() );
+            getEditor().setMaxWidth(160.0);
         }
 
         @Override
